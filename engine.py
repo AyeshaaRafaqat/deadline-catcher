@@ -1,0 +1,59 @@
+"""Runs one message through the agents and returns one result shape for the page."""
+import json
+import threading
+import time
+from datetime import date
+
+import deadline_mas as mas
+import backup
+
+LOCK = threading.Lock()   # the calendar tool keeps its calls in one place, so messages run one at a time
+
+
+def gate_ok(out, calls):
+    """The evidence gate: a date counts only if the calendar tool returned it as ok."""
+    return out.get("date") in {c["dates"][0][:10] for c in calls if c["status"] == "ok"}
+
+
+def run_backup(message, sent, reason=""):
+    t = time.perf_counter()
+    r = backup.run(message, sent)
+    if r["out"]["action"] == "save" and not gate_ok(r["out"], r["calls"]):
+        r["out"].update(action="ask", date=None, reply="I could not confirm the date. Which day is it due?")
+        r["gated"] = True
+    return {**r, "mode": "backup", "reason": reason, "seconds": time.perf_counter() - t, "llm_calls": 0, "tokens": 0}
+
+
+def run_agents(message, sent, llm):
+    """The proposed system from the paper (E4 in deadline_mas.py), unchanged."""
+    with LOCK:
+        mas.CTX["sent"] = sent
+        mas.CTX["calls"].clear()
+        t = time.perf_counter()
+        out, steps, use, info = mas.e4(message, sent, llm)
+        calls = [dict(c) for c in mas.CTX["calls"]]
+    if mas.label(out) == "error":
+        raise ValueError("the model gave an unusable answer")
+    return {"out": out, "steps": [mas._json(s) or {"text": str(s)} for s in steps], "calls": calls, "rounds": info["rounds"],
+            "gated": info["gated"], "mode": "agents", "reason": "", "seconds": time.perf_counter() - t,
+            "llm_calls": use[2], "tokens": use[0] + use[1]}
+
+
+def why_failed(e):
+    s = str(e).lower()
+    if "429" in s or "quota" in s or "resource_exhausted" in s:
+        return "The free Gemini quota is used up for now."
+    if "api key" in s or "api_key" in s or "401" in s or "403" in s or "permission" in s:
+        return "Gemini did not accept the key."
+    return "Gemini did not give a usable answer."
+
+
+def run(message, sent, llm=None):
+    sent = date.fromisoformat(sent) if isinstance(sent, str) else sent
+    if llm is None:
+        return run_backup(message, sent, "No Gemini key is set.")
+    try:
+        return run_agents(message, sent, llm)
+    except Exception as e:
+        print("agents failed:", type(e).__name__, str(e)[:300])   # goes to the private app log, not the page
+        return run_backup(message, sent, why_failed(e))
