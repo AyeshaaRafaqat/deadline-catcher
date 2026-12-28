@@ -10,6 +10,7 @@ import streamlit as st
 st.set_page_config(page_title="DeadlineCatcher", page_icon="📌", layout="centered")
 
 from crewai import LLM   # imported after set_page_config, which Streamlit wants first
+from google.genai.types import HttpOptions
 
 import engine
 
@@ -45,7 +46,8 @@ def secret(name, default=""):
 
 @st.cache_resource
 def get_llm(key, model):
-    return LLM(model=model, api_key=key, temperature=0)
+    # A request that hangs would block the page for everyone, so give up after 12 seconds and use backup mode.
+    return LLM(model=model, api_key=key, temperature=0, client_params={"http_options": HttpOptions(timeout=12_000)})
 
 
 @st.cache_resource

@@ -8,6 +8,7 @@ import deadline_mas as mas
 import backup
 
 LOCK = threading.Lock()   # the calendar tool keeps its calls in one place, so messages run one at a time
+WAIT = 20                 # seconds to wait for another visitor's message before using backup mode
 
 
 def gate_ok(out, calls):
@@ -26,12 +27,16 @@ def run_backup(message, sent, reason=""):
 
 def run_agents(message, sent, llm):
     """The proposed system from the paper (E4 in deadline_mas.py), unchanged."""
-    with LOCK:
+    if not LOCK.acquire(timeout=WAIT):
+        raise TimeoutError("busy with another visitor")
+    try:
         mas.CTX["sent"] = sent
         mas.CTX["calls"].clear()
         t = time.perf_counter()
         out, steps, use, info = mas.e4(message, sent, llm)
         calls = [dict(c) for c in mas.CTX["calls"]]
+    finally:
+        LOCK.release()
     if mas.label(out) == "error":
         raise ValueError("the model gave an unusable answer")
     return {"out": out, "steps": [mas._json(s) or {"text": str(s)} for s in steps], "calls": calls, "rounds": info["rounds"],
@@ -45,6 +50,10 @@ def why_failed(e):
         return "The free Gemini quota is used up for now."
     if "api key" in s or "api_key" in s or "401" in s or "403" in s or "permission" in s:
         return "Gemini did not accept the key."
+    if "busy" in s:
+        return "The agents were busy with another visitor. Try again in a moment."
+    if "timed out" in s or "timeout" in s:
+        return "Gemini took too long to answer. Try again in a moment."
     return "Gemini did not give a usable answer."
 
 
