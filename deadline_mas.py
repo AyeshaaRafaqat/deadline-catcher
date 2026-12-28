@@ -125,10 +125,16 @@ def _json(text):
     return None
 
 
+def _usage(llm):
+    u = llm.get_token_usage_summary()
+    return [u.prompt_tokens or 0, u.completion_tokens or 0, u.successful_requests or 0]
+
+
 def _run(tasks):
+    llm = tasks[0].agent.llm
+    before = _usage(llm)          # CrewAI counts over the whole life of the model object, so take the difference
     r = Crew(agents=[t.agent for t in tasks], tasks=tasks, process=Process.sequential, verbose=False).kickoff()
-    u = r.token_usage
-    return r.raw, [t.output.raw for t in tasks], [u.prompt_tokens or 0, u.completion_tokens or 0, u.successful_requests or 0]
+    return r.raw, [t.output.raw for t in tasks], [b - a for a, b in zip(before, _usage(llm))]
 
 
 def _single(m, sent, llm, tools):
@@ -141,7 +147,7 @@ def _single(m, sent, llm, tools):
 def _reader_calendar(m, sent, llm, final, note=""):
     a, b = reader(llm), calendar(llm)
     t1 = Task(description=f"{POLICY}\n\n{_msg(m, sent)}\n{note}\nDo not compute dates. Report what you read.",
-              expected_output='Only JSON: {"coursework":true|false,"task":"...","date_words":"exact words or empty","tense":"future"|"past"|"unclear","doubt":"what is unclear, or empty"}', agent=a)
+              expected_output='Only JSON: {"coursework":true|false,"task":"name of the coursework, for example OS quiz","date_words":"exact words or empty","verb":"the verb that shows when it happens, copied exactly from the message, or empty if there is none","tense":"future"|"past"|"unclear","doubt":"what is unclear, or empty"}', agent=a)
     t2 = Task(description=f"{POLICY}\n\n{_msg(m, sent)}\nUse the Reader's report. If there are date words, call resolve_date. If the tool says ambiguous or invalid, the action is ask.",
               expected_output=final, agent=b, context=[t1])
     return t1, t2
@@ -154,6 +160,16 @@ def e2(m, sent, llm): return _single(m, sent, llm, [resolve_date])
 def e3(m, sent, llm):
     raw, steps, use = _run(list(_reader_calendar(m, sent, llm, FINAL)))
     return _json(raw), steps, use, {}
+
+
+def tense_proven(m, report, day, calls):
+    """kal and parson point both ways, so a date counted from them needs a verb that really is in the message."""
+    if not re.search(r"\b(kal|parson)\b", m.lower()):
+        return True
+    if any(c["status"] == "ok" and c["kind"] != "offset" and c["dates"][0][:10] == day for c in calls):
+        return True               # the date came from other words, for example "peer tak"
+    verb = str((report or {}).get("verb") or "").strip().lower()
+    return bool(verb) and re.search(rf"(?<!\w){re.escape(verb)}(?!\w)", m.lower()) is not None
 
 
 def e4(m, sent, llm):
@@ -171,13 +187,17 @@ def e4(m, sent, llm):
         if not out or out.get("verdict") != "revise" or rounds == 2:
             break
         note = f"A reviewer rejected the first attempt: {out.get('feedback', '')}"
-    info = {"rounds": rounds, "pre_gate": f"{out.get('action')}:{out.get('date')}" if out else "", "gated": False}
-    # Evidence gate: a date is saved only if the tool returned it, alone, in this run.
+    info = {"rounds": rounds, "pre_gate": f"{out.get('action')}:{out.get('date')}" if out else "", "gated": False, "gate_reason": ""}
+    # Evidence gate: a date is saved only if the tool returned it, alone, in this run, and a verb settles kal or parson.
     if out and out.get("action") == "save":
         proven = {c["dates"][0][:10] for c in CTX["calls"] if c["status"] == "ok"}
         if out.get("date") not in proven:
             out.update(action="ask", date=None, reply="I could not confirm the date. Which day is it due?")
-            info["gated"] = True
+            info.update(gated=True, gate_reason="the calendar tool did not confirm this date")
+        elif not tense_proven(m, _json(steps[0]), out["date"], CTX["calls"]):
+            word = re.search(r"\b(kal|parson)\b", m.lower()).group(0)
+            out.update(action="ask", date=None, reply=f'"{word}" can point forward or back, and no verb in the message settles it. Which day is it due?')
+            info.update(gated=True, gate_reason=f'no verb in the message shows which way "{word}" points')
     return out, log, total, info
 
 

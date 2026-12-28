@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import engine
-from deadline_mas import resolve
+from deadline_mas import resolve, tense_proven
 
 WED = date(2027, 1, 13)
 
@@ -30,6 +30,16 @@ class Tests(unittest.TestCase):
         self.assertTrue(engine.gate_ok({"date": "2027-01-14"}, [call]))
         self.assertFalse(engine.gate_ok({"date": "2027-01-15"}, [call]))
         self.assertFalse(engine.gate_ok({"date": "2027-01-14"}, [{**call, "status": "ambiguous"}]))
+
+    def test_kal_needs_a_verb_from_the_message(self):
+        offset = [{"kind": "offset", "status": "ok", "dates": ["2027-01-14 (thursday)"]}]
+        weekday = [{"kind": "weekday", "status": "ok", "dates": ["2027-01-14 (thursday)"]}]
+        ok = lambda m, verb, calls: tense_proven(m, {"verb": verb}, "2027-01-14", calls)
+        self.assertTrue(ok("kal quiz hoga", "hoga", offset))
+        self.assertFalse(ok("kal OOP viva", "", offset))
+        self.assertFalse(ok("kal OOP viva", "hogi", offset))      # invented by the model
+        self.assertTrue(ok("kal jo assignment di thi wo jumeraat tak", "", weekday))
+        self.assertTrue(ok("quiz tomorrow", "", offset))
 
     def test_model_failure_falls_back(self):
         old, engine.run_agents = engine.run_agents, lambda *a: (_ for _ in ()).throw(RuntimeError("429 quota"))

@@ -49,8 +49,12 @@ def get_llm(key, model):
 
 
 @st.cache_resource
-def answers():
+def answers_for(code):
     return {}                    # finished agent answers, so repeating an example costs no quota
+
+
+def answers():
+    return answers_for((Path(__file__).parent / "deadline_mas.py").read_text(encoding="utf-8"))   # new agent code starts empty
 
 
 @st.cache_data
@@ -126,7 +130,7 @@ def show_round(steps, calls):
     a, b, c = st.columns(3)
     with a:
         card("1. Reader", "Reads the message", [("Coursework", "yes" if reader.get("coursework") else "no"), ("Task", reader.get("task")),
-             ("Date words", reader.get("date_words")), ("Tense", reader.get("tense")), ("Doubt", reader.get("doubt")), ("Said", reader.get("text"))])
+             ("Date words", reader.get("date_words")), ("Verb", reader.get("verb")), ("Tense", reader.get("tense")), ("Doubt", reader.get("doubt")), ("Said", reader.get("text"))])
     with b:
         tool = [("Tool call", f"{x['kind']} = {x['value']}, answer: {x['status']} {', '.join(x['dates'])}") for x in calls]
         card("2. Calendar Resolver", "Turns words into a date", tool + [("Draft", " ".join(str(v) for v in (draft.get("action"), draft.get("date")) if v)), ("Said", draft.get("text"))])
@@ -182,7 +186,7 @@ with demo:
         show_round(r["steps"][-3:], r["calls"])
         st.write("")
         if r["gated"]:
-            st.warning("Evidence gate: stopped the save, because the calendar tool did not confirm this date.")
+            st.warning(f"Evidence gate: stopped the save, because {r['gate_reason']}.")
         elif out["action"] == "save":
             st.success("Evidence gate: passed. The calendar tool returned exactly this date.")
         else:
@@ -227,9 +231,9 @@ with how:
 | **Calendar Resolver** | Turn the date words into a calendar date. | `resolve_date` |
 | **Verifier** | Compare the message with both results. Approve, correct, or send the work back once. | None |
 
-**Evidence gate.** A date is saved only if the calendar tool returned it as certain. This check is ordinary code, so no agent can talk its way past it.
+**Evidence gate.** A date is saved only if the calendar tool returned it as certain. If the date was counted from *kal* or *parson*, the Reader must also quote a verb that is really in the message, because those words can point forward or back. This check is ordinary code, so no agent can talk its way past it.
 
 **Architecture.** A sequential pipeline with one feedback loop, built with CrewAI. The agents share their results as task context.
 
-**Known limits.** Each message is read alone. The gate cannot tell when the Reader misunderstood a word such as *kal*, which is why the Verifier exists. When the language model is not available, the page switches to plain rules and says so.
+**Known limits.** Each message is read alone. The gate checks that a verb was quoted, but not that its tense was understood; that is the Verifier's job. When the language model is not available, the page switches to plain rules and says so.
 """)

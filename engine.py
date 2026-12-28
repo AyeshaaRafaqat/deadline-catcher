@@ -20,7 +20,7 @@ def run_backup(message, sent, reason=""):
     r = backup.run(message, sent)
     if r["out"]["action"] == "save" and not gate_ok(r["out"], r["calls"]):
         r["out"].update(action="ask", date=None, reply="I could not confirm the date. Which day is it due?")
-        r["gated"] = True
+        r.update(gated=True, gate_reason="the calendar tool did not confirm this date")
     return {**r, "mode": "backup", "reason": reason, "seconds": time.perf_counter() - t, "llm_calls": 0, "tokens": 0}
 
 
@@ -35,7 +35,7 @@ def run_agents(message, sent, llm):
     if mas.label(out) == "error":
         raise ValueError("the model gave an unusable answer")
     return {"out": out, "steps": [mas._json(s) or {"text": str(s)} for s in steps], "calls": calls, "rounds": info["rounds"],
-            "gated": info["gated"], "mode": "agents", "reason": "", "seconds": time.perf_counter() - t,
+            "gated": info["gated"], "gate_reason": info["gate_reason"], "mode": "agents", "reason": "", "seconds": time.perf_counter() - t,
             "llm_calls": use[2], "tokens": use[0] + use[1]}
 
 

@@ -24,7 +24,7 @@ flowchart TD
 | Calendar Resolver | Turns the date words into a date | `resolve_date` |
 | Verifier | Checks both against the message, and can send the work back once | None |
 
-The evidence gate is ordinary code. A date is saved only if the calendar tool returned it as certain; otherwise the student is asked.
+The evidence gate is ordinary code. A date is saved only if the calendar tool returned it as certain. If the date was counted from *kal* or *parson*, the Reader must also quote a verb that is really in the message. Otherwise the student is asked.
 
 Built with CrewAI, Gemini 3.1 Flash-Lite and Streamlit.
 

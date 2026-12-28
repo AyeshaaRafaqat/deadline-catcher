@@ -3,7 +3,7 @@ import csv, os, time
 from deadline_mas import SYSTEMS, process
 
 MIN_CALLS = {"single": 1, "single_tool": 2, "two_agent": 3, "proposed": 4}
-FIELDS = ["system", "id", "gold", "category", "label", "seconds", "tokens_in", "tokens_out", "llm_calls", "rounds", "pre_gate", "gated", "reply", "steps", "tool_calls", "model", "when"]
+FIELDS = ["system", "id", "gold", "category", "label", "seconds", "tokens_in", "tokens_out", "llm_calls", "rounds", "pre_gate", "gated", "gate_reason", "reply", "steps", "tool_calls", "model", "when"]
 
 
 def load(path):
