@@ -58,7 +58,7 @@ def rows(name):
 
 
 @st.cache_data
-def facts(_version):
+def facts(version):
     """Everything the page shows that comes from files: the test set and the measured results."""
     data = rows("dataset.csv")
     keep = ("system", "id", "label", "seconds", "tokens_in", "tokens_out", "llm_calls", "gated", "score", "model", "when")
