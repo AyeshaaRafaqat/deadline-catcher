@@ -98,7 +98,11 @@ The chances in it are assumed, not measured from students, so it shows how the i
 ## Agent-based modelling and multi-agent systems
 keywords: difference, abm vs mas, single agent, multi agent, why three agents, why multiple, one agent enough, chatbot
 In agent-based modelling, many simple agents follow rules and we watch what the whole group does. In a language-model multi-agent system, a few specialised agents work together on one task. This project uses both: the crew finds deadlines, and the class simulation shows their effect on a group.
-We use three agents instead of one so that each has a single job and the output of each step can be seen and checked. More agents do not automatically mean better results, which is why we measure it.
+We use three agents instead of one so that each has a single job and the output of each step can be seen and checked. More agents do not automatically mean better results, which is why we measure it. In our 15 message test, one agent saved 2 wrong dates and the three agents with the gate saved none, at about 8 times the tokens.
+
+## Why not plain rules
+keywords: rules, rule-based, rule based agent, without ai, why llm, why gemini, 14 of 15, simple program
+The rule-based agent got 14 of 15 on the same messages, which looks better than the language-model agents. That comparison is not fair, because its rules were written by the same AI assistant that helped draft the test messages. It only knows the words we typed into it, so new spellings can break it, and it saved one wrong date. New messages from real students are needed to compare the two fairly.
 
 ## Answer to the research question
 keywords: finding, conclusion, answer to the research question, hypothesis supported, is it worth it, which is better, one agent or three, compare, natija, faida
