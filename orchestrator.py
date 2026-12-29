@@ -88,10 +88,22 @@ def compare(job, llm, over, dataset):
             engine.LOCK.release()
         row = {"system": s, "gold": gold, **{k: r.get(k, "") for k in ("label", "reply", "seconds", "tokens_in", "tokens_out", "llm_calls", "rounds", "pre_gate", "gated", "gate_reason")}}
         if job.get("judge") and gold:
-            m = re.search(r"[1-5]", str(llm.call(JUDGE.format(sent=sent, message=text, gold=gold, label=r["label"], reply=r["reply"]))))
-            row["score"] = int(m.group(0)) if m else ""
+            row["score"] = grade(llm, JUDGE.format(sent=sent, message=text, gold=gold, label=r["label"], reply=r["reply"]))
         rows.append(row)
     return {"text": text, "sent": sent.isoformat(), "gold": gold, "rows": rows}
+
+
+def grade(llm, prompt):
+    """The judge's grade from 1 to 5. Gemini sometimes returns an empty reply, so try up to three times."""
+    for _ in range(3):
+        try:
+            m = re.search(r"[1-5]", str(llm.call(prompt)))
+            if m:
+                return int(m.group(0))
+        except Exception as e:
+            print("judge failed:", type(e).__name__, str(e)[:300])
+        time.sleep(1)
+    return ""
 
 
 def clean(text):

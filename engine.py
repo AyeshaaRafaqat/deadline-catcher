@@ -50,6 +50,8 @@ def why_failed(e):
         return "The free Gemini quota is used up for now."
     if "api key" in s or "api_key" in s or "401" in s or "403" in s or "permission" in s:
         return "Gemini did not accept the key."
+    if "503" in s or "overloaded" in s or "high demand" in s:
+        return "Gemini is overloaded at the moment. Try again shortly."
     if "busy" in s:
         return "The agents were busy with another visitor. Try again in a moment."
     if "timed out" in s or "timeout" in s:
