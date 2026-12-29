@@ -29,7 +29,7 @@ def handle(job, llm, used, dataset, speech_client=None):
         return {"message": message, "question": question, "compare": compare}[kind](job, llm, over, dataset)
     except Exception as e:
         print(kind, "failed:", type(e).__name__, str(e)[:300])      # goes to the private app log, not the page
-        return {"error": engine.why_failed(e)}
+        return {"error": engine.why_failed(e), "detail": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
 def gold_for(text, sent, dataset):

@@ -65,4 +65,4 @@ def run(message, sent, llm=None):
         return run_agents(message, sent, llm)
     except Exception as e:
         print("agents failed:", type(e).__name__, str(e)[:300])   # goes to the private app log, not the page
-        return run_backup(message, sent, why_failed(e))
+        return {**run_backup(message, sent, why_failed(e)), "detail": f"{type(e).__name__}: {str(e)[:300]}"}
