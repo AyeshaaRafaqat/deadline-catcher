@@ -4,33 +4,52 @@ Three AI agents that read class group messages in English and Roman Urdu, find c
 
 **The problem.** In a class chat, *kal quiz hoga* means a quiz tomorrow and *kal quiz tha* means a quiz yesterday. A tool that guesses can save a wrong date, and the student then trusts a wrong calendar.
 
+**Live page:** https://deadlinecatcher.streamlit.app
+
 ## How it works
 
 ```mermaid
-flowchart TD
-    M[Class message and sent date] --> R[Reader agent]
-    R -->|task, date words, tense, doubt| C[Calendar Resolver agent]
-    C <-->|date words, dates| T[resolve_date tool]
+flowchart LR
+    M[Message or question] --> O[Orchestrator]
+    O --> R[Reader agent]
+    R -->|task, date words, verb, doubt| C[Calendar Resolver agent]
+    C <--> T[resolve_date tool]
     C -->|draft action| V[Verifier agent]
     V -.->|revise, at most once| R
-    V -->|final action| G[Evidence gate]
+    V --> G[Evidence gate]
     T -->|confirmed dates| G
-    G --> O[Save, ask or ignore]
+    G --> D[Save, ask or ignore]
+    O --> E[Explainer agent]
+    E <--> K[Knowledge base]
+    E --> A[Spoken answer]
+    O --> P[Study planner]
 ```
 
-| Agent | Job | Tool |
+| Part | Job | Tool |
 |---|---|---|
-| Reader | Says what the message announces and quotes its date words | None |
-| Calendar Resolver | Turns the date words into a date | `resolve_date` |
-| Verifier | Checks both against the message, and can send the work back once | None |
+| Reader (agent) | Says what the message announces and quotes its date words | None |
+| Calendar Resolver (agent) | Turns the date words into a date | `resolve_date` |
+| Verifier (agent) | Checks both against the message, and can send the work back once | None |
+| Explainer (agent) | Answers questions about the project from its notes | `search_project_notes` |
+| Orchestrator (code) | Routes each request and keeps it inside its limits | |
+| Evidence gate (code) | Saves a date only if the calendar tool returned it as certain. A date counted from *kal* or *parson* also needs a verb that is really in the message. | |
 
-The evidence gate is ordinary code. A date is saved only if the calendar tool returned it as certain. If the date was counted from *kal* or *parson*, the Reader must also quote a verb that is really in the message. Otherwise the student is asked.
+The architecture is hybrid: central routing, a sequential crew and one feedback loop. Built with CrewAI, Gemini 3.1 Flash-Lite and Streamlit.
 
-Built with CrewAI, Gemini 3.1 Flash-Lite and Streamlit.
+## What the page has
+
+- **Start**: research question, problem statement and research gap
+- **Architecture**: a 3D view where a message travels between the agents, and how each lecture component is covered
+- **Live agents**: type or speak class messages, watch every hand-over, keep a deadline list and export it to a calendar
+- **Performance**: charts from logged runs, and a live comparison of four systems
+- **Class simulation**: an agent-based model of a class with and without the app. Its chances are assumed.
+- **Study plan**: spreads study hours over the days before each deadline
+- **Ask the project**: typed or spoken questions, with answers read aloud
+- **Present**: a timed walkthrough with speaking notes
 
 ## Backup mode
 
-If there is no Gemini key, or the free quota is used up, the page runs the same three roles as plain rules (`backup.py`) and says so on screen. Backup mode is only there to keep the page working. It is not one of the systems compared in the paper, and its rules were adjusted using the test messages, so its score on them would not be a fair result.
+If there is no Gemini key, the quota is used up, or Gemini is too slow, the page runs the same three roles as plain rules (`backup.py`) and says so on screen. Backup answers are not part of any reported result. Its rules were adjusted using the test messages, so a score for it on them would not be fair.
 
 ## Run it on your computer
 
@@ -49,8 +68,10 @@ Tests, no key needed: `python -m unittest discover tests`
 
 | Path | What it is |
 |---|---|
-| `app.py` | The web page |
-| `deadline_mas.py` | The agents, the calendar tool and the evidence gate, plus the simpler systems used for comparison |
-| `engine.py` | Runs a message and falls back to backup mode if the model fails |
-| `backup.py` | The rule-based backup |
-| `experiment/` | Test set of 60 messages, experiment notebook and scripts |
+| `app.py` | Connects the page to the orchestrator |
+| `orchestrator.py` | Routes messages, questions, recordings and comparisons |
+| `deadline_mas.py` | The deadline crew, the calendar tool and the evidence gate, plus the simpler systems used for comparison |
+| `explainer.py`, `knowledge.md` | The Explainer agent and its knowledge base |
+| `engine.py`, `backup.py` | Time limits and the rule-based backup |
+| `frontend/` | The interface. Three.js (MIT) and two open fonts are included in `frontend/vendor`. |
+| `experiment/` | Test set of 60 messages, logged results, notebook and scripts |
