@@ -48,7 +48,7 @@ The limit of one extra round keeps the cost under control and makes sure the pro
 
 ## Evidence gate
 keywords: evidence gate, gate, hallucination, wrong date, safety, guarantee, final check, trust
-The evidence gate is the last check, and it is ordinary code, so no agent can talk its way past it. A date is saved only if the calendar tool returned exactly that date as certain. If the date was counted from kal or parson, the Reader must also quote a verb that is really in the message.
+The evidence gate is the last check, and it is ordinary code, so no agent can talk its way past it. A date is saved only if the calendar tool returned exactly that date as certain. If the date was counted from kal or parson, the Reader must also quote a verb that is really in the message. If a weekday is written beside the date, the two must match.
 A real example is quiz Friday 21 January ko hoga. In 2027 that day is a Thursday. The Verifier wanted to save it anyway, twice, and the gate stopped it and asked the student.
 
 ## Assistant agent

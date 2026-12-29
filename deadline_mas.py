@@ -172,6 +172,21 @@ def tense_proven(m, report, day, calls):
     return bool(verb) and re.search(rf"(?<!\w){re.escape(verb)}(?!\w)", m.lower()) is not None
 
 
+WEEKDAYS = {"mon": 0, "monday": 0, "peer": 0, "pir": 0, "tue": 1, "tues": 1, "tuesday": 1, "mangal": 1, "wed": 2, "wednesday": 2, "budh": 2, "thu": 3, "thur": 3, "thurs": 3, "thursday": 3, "jumeraat": 3,
+            "jumerat": 3, "fri": 4, "friday": 4, "jumma": 4, "juma": 4, "sat": 5, "saturday": 5, "sun": 6, "sunday": 6, "itwar": 6, "itwaar": 6}
+
+
+def weekday_clash(m, day):
+    """The weekday written right beside the saved date, if the calendar gives that date another weekday. For example Monday 15 January 2027."""
+    d, wd = date.fromisoformat(day), "|".join(sorted(WEEKDAYS, key=len, reverse=True))
+    when = rf"0?{d.day}(?:st|nd|rd|th)?(?:\s*(?:of\s+)?{d:%b}[a-z]*|\s*[/.-]\s*0?{d.month}(?!\d))(?:,?\s*{d.year})?"
+    for found in re.finditer(rf"\b(?:({wd})\b[\s,(]*{when}|{when}[\s,(]*(?:ko\s+)?({wd})\b)", m.lower(), re.I):
+        name = found.group(1) or found.group(2)
+        if WEEKDAYS[name] != d.weekday():
+            return name
+    return ""
+
+
 def e4(m, sent, llm):
     total, log, note, rounds = [0, 0, 0], [], "", 0
     while True:
@@ -188,7 +203,7 @@ def e4(m, sent, llm):
             break
         note = f"A reviewer rejected the first attempt: {out.get('feedback', '')}"
     info = {"rounds": rounds, "pre_gate": f"{out.get('action')}:{out.get('date')}" if out else "", "gated": False, "gate_reason": ""}
-    # Evidence gate: a date is saved only if the tool returned it, alone, in this run, and a verb settles kal or parson.
+    # Evidence gate: a date is saved only if the tool returned it, alone, in this run, a verb settles kal or parson, and a weekday beside the date agrees with it.
     if out and out.get("action") == "save":
         proven = {c["dates"][0][:10] for c in CTX["calls"] if c["status"] == "ok"}
         if out.get("date") not in proven:
@@ -198,6 +213,10 @@ def e4(m, sent, llm):
             word = re.search(r"\b(kal|parson)\b", m.lower()).group(0)
             out.update(action="ask", date=None, reply=f'"{word}" can point forward or back, and no verb in the message settles it. Which day is it due?')
             info.update(gated=True, gate_reason=f'no verb in the message shows which way "{word}" points')
+        elif weekday_clash(m, out["date"]):
+            word, d = weekday_clash(m, out["date"]).capitalize(), date.fromisoformat(out["date"])
+            out.update(action="ask", date=None, reply=f"The message says {word}, but {d.day} {d:%B %Y} is a {d:%A}. Which day is it due?")
+            info.update(gated=True, gate_reason="the weekday and the date in the message do not match")
     return out, log, total, info
 
 

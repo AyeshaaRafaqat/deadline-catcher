@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import engine
-from deadline_mas import resolve, tense_proven
+from deadline_mas import resolve, tense_proven, weekday_clash
 
 WED = date(2027, 1, 13)
 
@@ -24,6 +24,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(resolve("weekday", "wednesday", WED)["status"], "ambiguous")
         self.assertEqual(resolve("day_month", "30-2", WED)["status"], "invalid")
         self.assertEqual(resolve("weekday_and_date", "friday 21-1", WED)["status"], "ambiguous")
+
+    def test_gate_checks_the_weekday_beside_the_date(self):
+        for m, day in {"CN viva Monday 15 Jan 2027": "monday", "quiz peer 15/1 ko": "peer", "viva 15th January, Mon": "mon", "quiz jumeraat 15 january": "jumeraat"}.items():
+            self.assertEqual(weekday_clash(m, "2027-01-15"), day, m)
+        for m in ("CN viva Friday 15 Jan 2027", "quiz jumma 15/1", "viva 15 January", "Monday class off, quiz 15 January", "Friday 5 Jan ka quiz ab 15 January"):
+            self.assertEqual(weekday_clash(m, "2027-01-15"), "", m)
 
     def test_gate_needs_a_confirmed_date(self):
         call = {"status": "ok", "dates": ["2027-01-14 (thursday)"]}
