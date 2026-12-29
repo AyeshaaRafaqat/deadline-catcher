@@ -24,12 +24,12 @@ export const today = () => iso(new Date());
 // ---- Streamlit component protocol. One request at a time, because a new value would interrupt a running script.
 const send = (type, data = {}) => parent.postMessage({ isStreamlitMessage: true, type, ...data }, '*');
 let waiting = null, queue = Promise.resolve(), ready;
-const facts = new Promise(r => (ready = r));
+export const facts = new Promise(r => (ready = r));
 export let model = '';
 addEventListener('message', e => {
   if (e.source !== parent || e.data?.type !== 'streamlit:render') return;
   const a = e.data.args;
-  model = a.model; ready();
+  model = a.model; ready(a.experiments);
   if (waiting && a.reply?.id === waiting.id) { const w = waiting; waiting = null; w.done(a.reply); }
 });
 export function request(job) {

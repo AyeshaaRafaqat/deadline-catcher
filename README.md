@@ -43,6 +43,7 @@ The architecture is hybrid: central routing, a sequential crew and one feedback 
 - **Study plan**: spreads study hours over your free time and warns when the work does not fit. It can be read aloud.
 - **Insights**: charts of your progress and of what the agents decided
 - **Agents**: the 3D system, each agent's role and tools, and a log of runs that can be replayed
+- **Experiments**: runs one agent, one agent with a tool, two agents and the full crew on the same message, with a judge score, and charts the logged results. Results can be downloaded.
 - **Class lab**: an agent-based simulation of a class with and without the app. Its chances are assumed.
 - **Assistant**: answers typed or spoken questions about your deadlines and the app, in English or Roman Urdu. It can suggest a change, which you confirm with a button.
 

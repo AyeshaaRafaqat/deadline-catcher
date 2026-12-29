@@ -10,7 +10,7 @@
 <aside class="side">
   <button class="brand" data-go="inbox">DeadlineCatcher</button>
   <nav aria-label="Pages" id="nav"></nav>
-  <div class="side-foot"><button id="voice" aria-pressed="true"></button><button id="help-open"></button></div>
+  <div class="side-foot"><button id="voice" aria-pressed="true"></button></div>
 </aside>
 
 <main>
@@ -28,6 +28,7 @@
       </div>
       <button id="run" class="solid wide" disabled>Find deadlines</button>
       <p class="note" id="run-note" role="status"></p>
+      <p class="note">Messages go to Google Gemini. Leave out private details.</p>
     </div>
     <div class="stage" data-stage></div>
   </div>
@@ -44,6 +45,7 @@
   <div class="stats" id="stats"></div>
   <div class="row"><input id="find" type="search" placeholder="Search" aria-label="Search deadlines"><div class="switch" role="group" aria-label="View"><button data-view="list" aria-pressed="true">List</button><button data-view="month" aria-pressed="false">Month</button></div><span id="list-note" class="note" role="status"></span></div>
   <div id="list"></div>
+  <div class="row foot"><button id="sample"></button><button id="clear">Delete all my data</button><span class="note">Saved only in this browser.</span></div>
 </section>
 
 <section id="plan" hidden>
@@ -65,6 +67,25 @@
   <div class="detail" id="detail" aria-live="polite"></div>
   <h2>Recent runs</h2>
   <div class="scroll" id="runs"></div>
+</section>
+
+<section id="tests" hidden>
+  <header class="head"><h1>Experiments</h1><button id="csv">Download results</button></header>
+  <div class="work">
+    <form class="panel" id="test-form">
+      <label for="t-pick">Test message</label><select id="t-pick"></select>
+      <textarea id="t-msg" rows="3" maxlength="600" aria-label="Message" required></textarea>
+      <div class="fields"><label>Sent on<input type="date" id="t-sent" required></label><label>Right answer<select id="t-gold"><option value="">Not known</option><option value="date">A date</option><option value="ask">Ask the student</option><option value="none">Not a deadline</option></select></label><label id="t-date-box" hidden>Right date<input type="date" id="t-date"></label></div>
+      <button class="solid wide" id="t-run" disabled>Run four systems</button>
+      <p class="note" id="t-note" role="status"></p>
+    </form>
+    <div class="panel scroll" id="t-out"></div>
+  </div>
+  <div class="head sub"><h2>Measured results</h2><div class="switch" id="t-filter" role="group" aria-label="Message type"></div></div>
+  <p class="note" id="t-about"></p>
+  <div class="scroll" id="t-table"></div>
+  <div class="charts" id="t-charts"></div>
+  <details><summary>Every answer</summary><div class="scroll" id="t-all"></div></details>
 </section>
 
 <section id="lab" hidden>
@@ -94,17 +115,6 @@
   <form id="ask-form"><input id="ask-text" maxlength="300" placeholder="Ask in English or Roman Urdu" aria-label="Your question" autocomplete="off"><button type="button" id="ask-mic">Speak</button><button class="solid">Send</button></form>
 </aside>
 
-<dialog id="help">
-  <h2>Using DeadlineCatcher</h2>
-  <ol>
-    <li><b>Add a message.</b> Paste, type or speak it in the Inbox and press Find deadlines. If the date is not certain, you choose the day.</li>
-    <li><b>Follow your plan.</b> Set your free hours in Study plan and press Done after each session.</li>
-    <li><b>Finish.</b> A deadline is complete when all its hours are done. Red means two days or less.</li>
-  </ol>
-  <p lang="ur-Latn">Class ka message paste karein. App deadline save karegi aur batayegi ke kis din parhna hai.</p>
-  <p class="note">Deadlines stay in this browser. Messages and questions go to Google Gemini, so leave out private details.</p>
-  <div class="row"><button class="solid" id="demo">Try three messages</button><button id="sample"></button><button id="clear">Delete all my data</button><button id="help-close">Close</button></div>
-</dialog>
 <div id="tip" hidden></div>
 <script type="module" src="main.js"></script>
 </body>

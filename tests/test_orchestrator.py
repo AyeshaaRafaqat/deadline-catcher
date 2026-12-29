@@ -60,6 +60,19 @@ class Tests(unittest.TestCase):
         self.assertEqual([s.split(".")[0] for s in seen], ["Refused", "Refused", "Shown to the student as a button"])
         self.assertEqual(r["change"], {"action": "move", "task": "OS quiz", "date": "2027-01-15"})
 
+    def test_an_experiment_is_measured_and_judged(self):
+        class Judge:
+            def call(self, prompt): return "5"
+        old, orchestrator.mas.process = orchestrator.mas.process, lambda *a: {"label": "ask", "reply": "Which day?", "seconds": 1.0, "tokens_in": 5, "tokens_out": 1, "llm_calls": 1}
+        try:
+            job = {"type": "experiment", "text": "kal OOP viva", "sent": "2027-01-13", "system": "single"}
+            self.assertEqual(handle({**job, "gold": "ask"}, Judge(), {})["score"], 5)
+            self.assertEqual(handle(job, Judge(), {})["score"], "")
+            self.assertIn("Unknown", handle({**job, "system": "other"}, Judge(), {})["error"])
+            self.assertIn("used its experiments", handle(job, Judge(), {"experiment": orchestrator.LIMITS["experiment"]})["error"])
+        finally:
+            orchestrator.mas.process = old
+
     def test_limits_and_bad_input_are_errors_and_not_crashes(self):
         used = {"message": orchestrator.LIMITS["message"]}
         self.assertIn("used its agent runs", handle({"type": "message", "text": "x", "sent": "2027-01-13"}, object(), used)["reason"])

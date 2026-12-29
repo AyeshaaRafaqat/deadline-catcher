@@ -1,13 +1,13 @@
-import { $, el, nice, short, iso, plus, day, today, request, connect, model } from './lib.js';
+import { $, el, nice, short, iso, plus, day, today, facts, request, connect, model } from './lib.js';
 import { speak, hush, setVoice, voiceOn, microphone } from './voice.js';
 import * as store from './store.js';
 import { createStage } from './stage.js';
 import { createClassroom, simulate, missedOf, manyRuns, STATES, DEADLINES } from './classroom.js';
 import { figure, legend, bars, lines, ranges, columns } from './charts.js';
-import { PARTS, partOf, EXAMPLES, DEMO, QUESTIONS, ICONS } from './content.js';
+import { PARTS, partOf, EXAMPLES, QUESTIONS, ICONS } from './content.js';
 
-const PAGES = { inbox: 'Inbox', deadlines: 'Deadlines', plan: 'Study plan', insights: 'Insights', agents: 'Agents', lab: 'Class lab' };
-const COL = { good: '#2f9e6e', meh: '#eab04a', grey: '#9db0a7', ours: '#1b6249' };
+const PAGES = { inbox: 'Inbox', deadlines: 'Deadlines', plan: 'Study plan', insights: 'Insights', agents: 'Agents', tests: 'Experiments', lab: 'Class lab' };
+const COL = { good: '#2f9e6e', meh: '#eab04a', grey: '#9db0a7', bad: '#c9372c', ours: '#1b6249' };
 const stage = createStage(id => { if (!$('agents').hidden) showPart(partOf(id)); });
 let room;
 const icon = (name, text) => { const s = el('span', { class: 'ico' }); s.innerHTML = ICONS[name]; return [s, el('span', {}, text)]; };   // fixed drawings from content.js
@@ -60,7 +60,7 @@ function dayForm(r, box, task) {
   const options = [...new Set(r.calls.filter(c => c.status === 'ambiguous' || c.status === 'ok').flatMap(c => c.dates.map(d => d.slice(0, 10))))].sort().slice(0, 4);
   box.append(...options.map(d => el('button', { onclick: () => keep(d) }, short(d))), input, el('button', { class: 'solid', onclick: () => input.value && keep(input.value) }, 'Save this day'));
 }
-const facts = r => r.mode === 'agents' ? `${model}, ${r.llm_calls} model calls, ${r.tokens.toLocaleString('en')} tokens, ${r.seconds.toFixed(1)} s${r.cached ? ', saved answer' : ''}` : `Backup rules, no model calls. ${r.reason}`;
+const runFacts = r => r.mode === 'agents' ? `${model}, ${r.llm_calls} model calls, ${r.tokens.toLocaleString('en')} tokens, ${r.seconds.toFixed(1)} s${r.cached ? ', saved answer' : ''}` : `Backup rules, no model calls. ${r.reason}`;
 /** The steps of one run for the 3D view. `show` reveals the matching line of text. */
 function stageSteps(r, items) {
   const act = r.out.action, steps = [{ from: 'message', to: 'orchestrator', text: r.text, hold: 500 }];
@@ -76,7 +76,7 @@ function resultView(r) {
   const items = describe(r).map(d => ({ ...d, node: el('li', { class: d.stop && 'stop', hidden: true }, el('div', {}, el('b', {}, d.who), el('span', { class: 'to' }, 'to ' + d.to)), el('span', {}, d.text)) }));
   const verdict = el('div', { class: `verdict ${act}`, hidden: true }, title, el('p', {}, r.out.reply || ''), extra);
   const view = el('article', {}, el('p', { class: 'message-title' }, r.text), verdict, el('details', { open: true }, el('summary', {}, 'How the agents decided'), el('ol', { class: 'talk' }, items.map(i => i.node)),
-    el('div', { class: 'row' }, el('span', { class: 'note' }, facts(r)), r.cached && el('button', { onclick: () => { fill(r.text, r.sent); runAgents(true); } }, 'Run again'))));
+    el('div', { class: 'row' }, el('span', { class: 'note' }, runFacts(r)), r.cached && el('button', { onclick: () => { fill(r.text, r.sent); runAgents(true); } }, 'Run again'))));
   const finish = () => {
     const { task, was } = keepResult(r); verdict.hidden = false;
     if (was) title.textContent = `Moved from ${short(was)} to ${nice(r.out.date)}`;
@@ -136,7 +136,7 @@ $('add-open').onclick = () => openAdd(today()); $('add-close').onclick = () => (
 $('add').onsubmit = e => { e.preventDefault(); const name = $('add-name').value.trim(); if (!name) return; store.addTask(name, $('add-due').value, +$('add-hours').value || 3); $('add').reset(); $('add').hidden = true; };
 $('ics').onclick = () => {
   if (!store.tasks().some(t => t.due && store.left(t))) return void ($('list-note').textContent = 'Add a deadline with a date first.');
-  $('list-note').textContent = ''; const a = el('a', { href: URL.createObjectURL(new Blob([store.calendarFile()], { type: 'text/calendar' })), download: 'deadlines.ics' }); document.body.append(a); a.click(); a.remove();
+  $('list-note').textContent = ''; save('deadlines.ics', 'text/calendar', store.calendarFile());
 };
 
 // ---------- study plan
@@ -182,6 +182,64 @@ function drawRuns() {
   $('runs').replaceChildren(runs.length ? el('table', {}, el('tr', {}, ...['Message', 'Decision', 'Steps', 'Tokens', 'Time', ''].map(h => el('th', {}, h))), ...runs.slice(0, 15).map(r => el('tr', {}, el('td', {}, r.text), el('td', {}, el('span', { class: 'cell ' + r.out.action }, r.out.action === 'save' ? short(r.out.date) : r.gated ? 'Stopped, asked' : r.out.action === 'ask' ? 'Asked' : 'Ignored')), el('td', {}, r.mode === 'agents' ? `${r.llm_calls} calls` : 'Backup rules'), el('td', {}, r.tokens.toLocaleString('en')), el('td', {}, `${r.seconds.toFixed(1)} s`), el('td', {}, el('button', { onclick: () => replay(r) }, 'Replay'))))) : empty('No runs yet. Paste a class message in the Inbox.'));
 }
 const askSteps = [{ from: 'message', to: 'orchestrator', text: 'Question received.', hold: 600 }, { from: 'orchestrator', to: 'assistant', text: 'The Assistant takes it.', hold: 700 }, { from: 'assistant', to: 'notes', text: 'Looking it up.', hold: 900 }, { from: 'notes', to: 'assistant', text: 'Found.', hold: 600 }, { from: 'assistant', to: 'answer', text: 'Answered.', hold: 700 }];
+
+// ---------- experiments
+const SYS = [['single', 'One agent'], ['single_tool', 'One agent and tool'], ['two_agent', 'Two agents'], ['proposed', 'Three agents and gate']], SYSNAME = Object.fromEntries(SYS);
+const KIND = { '': 'All', clear: 'Clear', unclear: 'Should ask', not_deadline: 'No deadline' }, isDate = x => /^20/.test(x);
+const grade = (label, gold) => label === gold ? 'good' : isDate(label) ? 'bad' : 'meh', GRADE = { good: 'Correct', meh: 'Other mistake', bad: 'Wrong date' };
+const answerText = l => ({ ask: 'Ask', none: 'Ignore', error: 'No usable answer' }[l] || short(l));
+const badge = (label, gold) => el('span', { class: `cell ${gold ? 'g-' + grade(label, gold) : ''}`, 'data-tip': gold && GRADE[grade(label, gold)] }, answerText(label));
+const table = (head, rows) => el('table', {}, el('tr', {}, head.map(h => el('th', {}, h))), rows.map(r => el('tr', { class: r.pick && 'pick' }, r.cells.map(c => el('td', {}, c)))));
+let bench = { tests: [], results: [] }, kind = '';
+function pickTest() {
+  const t = bench.tests.find(x => x.id === $('t-pick').value); $('t-msg').value = t ? t.message : ''; $('t-sent').value = t ? t.sent : today();
+  $('t-gold').value = !t ? '' : isDate(t.gold) ? 'date' : t.gold; $('t-date').value = t && isDate(t.gold) ? t.gold : ''; $('t-date-box').hidden = $('t-gold').value !== 'date';
+}
+$('t-pick').onchange = pickTest; $('t-gold').onchange = () => ($('t-date-box').hidden = $('t-gold').value !== 'date');
+function drawRun(rows, gold) {
+  $('t-out').replaceChildren(...(gold ? [el('p', {}, el('b', {}, 'Right answer: '), answerText(gold))] : []), table(['System', 'Answer', gold && 'Judge', 'Time', 'Tokens'].filter(Boolean), SYS.map(([s, name]) => {
+    const r = rows.find(x => x.system === s), wait = r === rows.at(-1) && !r?.label ? el('span', { class: 'busy' }, r?.error || 'Running') : r?.error || '';
+    return { pick: s === 'proposed' && r?.label, cells: r?.label ? [name, el('span', {}, badge(r.label, gold), r.gated && el('small', { class: 'note' }, ' stopped by the gate')), ...(gold ? [r.score ? `${r.score}/5` : '']  : []), `${r.seconds.toFixed(1)} s`, (r.tokens_in + r.tokens_out).toLocaleString('en')] : [name, wait, ...(gold ? [''] : []), '', ''] };
+  })));
+}
+$('test-form').onsubmit = async e => {
+  e.preventDefault(); const text = $('t-msg').value.trim(), sent = $('t-sent').value, gold = $('t-gold').value === 'date' ? $('t-date').value : $('t-gold').value, rows = []; if (!text) return;
+  if ($('t-gold').value === 'date' && !gold) return void ($('t-note').textContent = 'Choose the right date.');
+  $('t-run').disabled = true; $('t-note').textContent = '';
+  for (const [system] of SYS) {
+    rows.push({ system }); drawRun(rows, gold);
+    let r = await request({ type: 'experiment', text, sent, gold, system }); if (r.error && !/used|need/.test(r.error)) r = await request({ type: 'experiment', text, sent, gold, system });   // Gemini sometimes fails once
+    rows[rows.length - 1] = { ...r, system }; drawRun(rows, gold);
+    if (r.error) { $('t-note').textContent = r.error; if (/used|need/.test(r.error)) break; } else store.addTest({ message: text, sent, model, ...r });
+  }
+  $('t-run').disabled = false;
+};
+function drawBench() {
+  const byId = Object.fromEntries(bench.tests.map(t => [t.id, t])), all = bench.results.map(r => ({ ...r, gold: byId[r.id].gold, kind: byId[r.id].category })).filter(r => !kind || r.kind === kind); if (!all.length) return;
+  const of = s => all.filter(r => r.system === s), n = of('proposed').length, share = (r, f) => `${Math.round(r.filter(f).length / r.length * 100)}%`, mean = (r, f) => r.reduce((t, x) => t + f(x), 0) / r.length, mid = v => { v.sort((a, b) => a - b); return v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; };
+  const tokens = r => mean(r, x => +x.tokens_in + +x.tokens_out), secs = r => mid(r.map(x => +x.seconds)), judge = r => mean(r, x => +x.score);
+  $('t-about').textContent = `${n} test messages, one run for each system, ${bench.results[0].model}, ${nice(bench.results[0].when.slice(0, 10))}. A small sample.`;
+  $('t-filter').replaceChildren(...Object.entries(KIND).map(([k, t]) => el('button', { 'aria-pressed': String(kind === k), onclick: () => { kind = k; drawBench(); } }, t)));
+  $('t-table').replaceChildren(table(['System', 'Judge score', 'Pass rate, 4 or 5', 'Correct', 'Wrong dates saved', 'Median time', 'Tokens per message'], SYS.map(([s, name]) => { const r = of(s); return { pick: s === 'proposed', cells: [name, judge(r).toFixed(1), share(r, x => +x.score >= 4), `${r.filter(x => x.label === x.gold).length} of ${n}`, share(r, x => grade(x.label, x.gold) === 'bad'), `${secs(r).toFixed(1)} s`, Math.round(tokens(r)).toLocaleString('en')] }; })));
+  const one = (f, fmt) => { const v = SYS.map(([s, name]) => [s, name, f(of(s))]); return bars(v.map(([s, name, x]) => ({ name, strong: s === 'proposed', label: fmt(x), parts: [{ value: x, color: s === 'proposed' ? COL.ours : COL.grey, text: fmt(x) }] })), { max: Math.max(...v.map(x => x[2])) * 1.05 }); };
+  $('t-charts').replaceChildren(
+    figure('Decisions', `Out of ${n}`, bars(SYS.map(([s, name]) => { const c = { good: 0, meh: 0, bad: 0 }; of(s).forEach(r => c[grade(r.label, r.gold)]++); return { name, strong: s === 'proposed', label: `${c.good}/${n}`, parts: Object.keys(c).map(k => ({ value: c[k], color: COL[k], name: GRADE[k], text: `${c[k]} of ${n}` })) }; }), { max: n }), legend(Object.keys(GRADE).map(k => [COL[k], GRADE[k]]))),
+    figure('Judge score', '1 to 5', bars(SYS.map(([s, name]) => { const x = judge(of(s)); return { name, strong: s === 'proposed', label: x.toFixed(1), parts: [{ value: x, color: s === 'proposed' ? COL.ours : COL.grey, text: x.toFixed(1) }] }; }), { max: 5 })),
+    figure('Response time', 'Median seconds', one(secs, x => `${x.toFixed(1)} s`)), figure('Tokens', 'Per message', one(tokens, x => Math.round(x).toLocaleString('en'))));
+  $('t-all').replaceChildren(table(['Message', 'Right answer', ...SYS.map(x => x[1])], bench.tests.filter(t => !kind || t.category === kind).map(t => ({ cells: [t.message, answerText(t.gold), ...SYS.map(([s]) => { const r = of(s).find(x => x.id === t.id); return r ? badge(r.label, t.gold) : ''; })] }))));
+}
+const save = (name, type, text) => { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove(); };
+$('csv').onclick = () => {
+  const F = ['source', 'message', 'sent', 'gold', 'system', 'label', 'score', 'seconds', 'tokens_in', 'tokens_out', 'model', 'when'], byId = Object.fromEntries(bench.tests.map(t => [t.id, t]));
+  const rows = [...bench.results.map(r => ({ ...r, source: 'test set', message: byId[r.id].message, sent: byId[r.id].sent, gold: byId[r.id].gold })), ...store.tests().map(r => ({ ...r, source: 'my run', when: r.at }))];
+  const cell = v => { v = String(v ?? ''); if (/^[=+@-]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+  save('experiment-results.csv', 'text/csv', '\ufeff' + [F, ...rows.map(r => F.map(k => r[k]))].map(r => r.map(cell).join(',')).join('\r\n'));
+};
+facts.then(x => {
+  if (x) bench = x;
+  $('t-pick').append(...bench.tests.map(t => el('option', { value: t.id }, `${KIND[t.category]}: ${t.message.slice(0, 60)}`)), el('option', { value: '' }, 'My own message'));
+  pickTest(); drawRun([], ''); drawBench(); $('t-run').disabled = false;
+});
 
 // ---------- class simulation
 let seed = 1, simRun = 0;
@@ -231,10 +289,8 @@ $('ask-open').onclick = () => { $('ask').hidden = false; $('ask-open').hidden = 
 $('ask-form').onsubmit = e => { e.preventDefault(); ask($('ask-text').value); };
 let hint; microphone($('ask-mic'), ask, t => { hint?.remove(); if (t) { $('chat').append(hint = el('p', { class: 'note' }, t)); hint.scrollIntoView({ block: 'end' }); } });
 
-// ---------- help and data
-$('help-open').append(...icon('help', 'Help')); $('help-open').onclick = () => $('help').showModal(); $('help-close').onclick = () => $('help').close();
-$('demo').onclick = () => { $('help').close(); go('inbox'); fill(DEMO); runAgents(false); };
-$('sample').onclick = () => { store.hasSample() ? store.removeSample() : store.addSample(); $('help').close(); go('deadlines'); };
-let sure; $('clear').onclick = e => { if (!sure) { e.target.textContent = 'Press again to delete everything'; sure = setTimeout(() => { sure = 0; e.target.textContent = 'Delete all my data'; }, 4000); return; } clearTimeout(sure); sure = 0; e.target.textContent = 'Delete all my data'; store.clearAll(); $('help').close(); };
+// ---------- data
+$('sample').onclick = () => { store.hasSample() ? store.removeSample() : store.addSample(); };
+let sure; $('clear').onclick = e => { if (!sure) { e.target.textContent = 'Press again to delete everything'; sure = setTimeout(() => { sure = 0; e.target.textContent = 'Delete all my data'; }, 4000); return; } clearTimeout(sure); sure = 0; e.target.textContent = 'Delete all my data'; store.clearAll(); };
 
 drawTasks(); showPart('reader'); go('inbox'); connect(); $('run').disabled = false;

@@ -2,7 +2,7 @@
 import { iso, plus, today } from './lib.js';
 
 const KEY = 'deadlinecatcher';
-let S = { tasks: [], log: [], runs: [], hours: 2 };
+let S = { tasks: [], log: [], runs: [], tests: [], hours: 2 };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* first visit, or storage is blocked */ }
 const listeners = [];
 export const onChange = f => listeners.push(f);
@@ -28,6 +28,8 @@ export function addTask(name, due, hours, message = '', extra = {}) {
 export const openByName = name => S.tasks.find(t => left(t) && t.name.toLowerCase() === name.toLowerCase());
 export const runs = () => S.runs;
 export function addRun(r) { S.runs = [{ ...r, at: Date.now() }, ...S.runs].slice(0, 40); changed(); }
+export const tests = () => S.tests;
+export function addTest(r) { S.tests = [{ ...r, at: new Date().toISOString().slice(0, 19) }, ...S.tests].slice(0, 200); changed(); }
 export const studyLog = () => S.log;
 export const hasSample = () => S.tasks.some(t => t.sample);
 export function removeSample() { const ids = S.tasks.filter(t => t.sample).map(t => t.id); S.tasks = S.tasks.filter(t => !t.sample); S.log = S.log.filter(l => !ids.includes(l.id)); changed(); }
@@ -39,7 +41,7 @@ export function addSample() {
   }
   changed();
 }
-export function clearAll() { S = { tasks: [], log: [], runs: [], hours: 2 }; changed(); }
+export function clearAll() { S = { tasks: [], log: [], runs: [], tests: [], hours: 2 }; changed(); }
 export function edit(id, change) { Object.assign(S.tasks.find(t => t.id === id), change); changed(); }
 export function remove(id) { S.tasks = S.tasks.filter(t => t.id !== id); S.log = S.log.filter(l => l.id !== id); changed(); }
 export function toggleDone(t) { edit(t.id, { spent: left(t) ? t.hours : 0 }); }

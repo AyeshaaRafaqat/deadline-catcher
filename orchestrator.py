@@ -1,12 +1,15 @@
 """The orchestrator: ordinary code that sends each request to the right agents and keeps every run inside its limits."""
 import base64
+import re
 import time
 from datetime import date
 
 import assistant
+import deadline_mas as mas
 import engine
+from experiment.run_experiment import JUDGE
 
-LIMITS = {"message": 40, "question": 40, "speech": 40}   # per visit, so one person cannot use up the free quota
+LIMITS = {"message": 40, "question": 40, "speech": 40, "experiment": 32}   # per visit, so one person cannot use up the free quota
 MAX_CHARS = 600
 MAX_AUDIO = 4_000_000
 ANSWERS = {}              # finished model answers, so a repeated message or question is instant and costs no quota
@@ -24,7 +27,7 @@ def handle(job, llm, used, speech_client=None):
     try:
         if kind == "speech":
             return speech(job, speech_client)
-        return {"message": message, "question": question}[kind](job, llm, over)
+        return {"message": message, "question": question, "experiment": experiment}[kind](job, llm, over)
     except Exception as e:
         print(kind, "failed:", type(e).__name__, str(e)[:300])      # goes to the private app log, not the page
         return {"error": engine.why_failed(e)}
@@ -61,6 +64,38 @@ def question(job, llm, over):
         print("assistant failed:", type(e).__name__, str(e)[:300])
         r = {**assistant.backup_answer(text, student), "mode": "backup", "reason": engine.why_failed(e)}
     return {**r, "seconds": time.perf_counter() - start}
+
+
+def experiment(job, llm, over):
+    """One system on one message, measured. The page asks for the systems one after another. A judge grades it if the right answer is known."""
+    if llm is None:
+        return {"error": "This visit has used its experiments." if over else "Experiments need Gemini, which is not available now."}
+    text, sent, system, gold = clean(job["text"]), date.fromisoformat(job["sent"]), job["system"], job.get("gold") or ""
+    if system not in mas.SYSTEMS:
+        return {"error": "Unknown system."}
+    if gold not in ("", "ask", "none"):
+        gold = date.fromisoformat(gold).isoformat()
+    if not engine.LOCK.acquire(timeout=engine.WAIT):
+        raise TimeoutError("busy with another visitor")
+    try:
+        r = mas.process(system, text, sent, llm)
+    finally:
+        engine.LOCK.release()
+    score = grade(llm, JUDGE.format(sent=sent, message=text, gold=gold, label=r["label"], reply=r["reply"])) if gold else ""
+    return {"system": system, "gold": gold, "score": score, "gated": bool(r.get("gated")), **{k: r[k] for k in ("label", "reply", "seconds", "tokens_in", "tokens_out", "llm_calls")}}
+
+
+def grade(llm, prompt):
+    """The judge's grade from 1 to 5. Gemini sometimes returns an empty reply, so try up to three times."""
+    for _ in range(3):
+        try:
+            m = re.search(r"[1-5]", str(llm.call(prompt)))
+            if m:
+                return int(m.group(0))
+        except Exception as e:
+            print("judge failed:", type(e).__name__, str(e)[:300])
+        time.sleep(1)
+    return ""
 
 
 def read_student(job):
