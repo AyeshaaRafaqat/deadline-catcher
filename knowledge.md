@@ -100,6 +100,10 @@ keywords: difference, abm vs mas, single agent, multi agent, why three agents, w
 In agent-based modelling, many simple agents follow rules and we watch what the whole group does. In a language-model multi-agent system, a few specialised agents work together on one task. This project uses both: the crew finds deadlines, and the class simulation shows their effect on a group.
 We use three agents instead of one so that each has a single job and the output of each step can be seen and checked. More agents do not automatically mean better results, which is why we measure it.
 
+## Answer to the research question
+keywords: finding, conclusion, answer to the research question, hypothesis supported, is it worth it, which is better, one agent or three, compare, natija, faida
+In our 15 message test, one agent and three agents with the gate both got 13 right. The difference is the kind of mistake: one agent saved 2 wrong dates, and the three agents saved none. Their 2 mistakes were needless questions. The cost was about 8 times the tokens and a slower answer. The gate stopped one wrong date, for the message quiz Friday 21 January ko hoga, and it also blocked two dates that were correct. Fifteen messages is a small sample, so this is a first sign and not proof.
+
 ## Backup mode
 keywords: backup, offline, fail, quota, slow, no internet, rules
 If Gemini is unavailable, too slow or out of quota, the page switches to plain rules that play the same three roles, and says so on the screen. Backup answers are never counted in the language-model results.

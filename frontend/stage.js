@@ -100,7 +100,8 @@ export function createStage(onPick) {
       if (!calm) { g.position.y = on ? Math.abs(Math.sin(t * 5)) * .16 : 0; g.children.forEach(c => { if (c.userData.spin) c.rotation.y = t * c.userData.spin; }); }
       const tall = { robot: 2.65, gate: 2.7, hub: 2.1 }[NODES[id][2]] || 1.7;
       v.set(g.position.x, NODES[id][2] === 'disc' ? .75 : tall, g.position.z).project(cam);
-      tags[id].style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-50%)`;
+      const side = W < 500 && id === 'gate' ? 1 : 0;      // on a phone the gate's label would sit under Save, Ask and Ignore
+      tags[id].style.transform = `translate(${(v.x + 1) / 2 * W + side * 66}px,${(1 - v.y) / 2 * H + side * 28}px) translate(-50%,-50%)`;
     }
     r.render(scene, cam);
   }

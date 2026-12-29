@@ -12,6 +12,7 @@ from experiment.run_experiment import JUDGE
 LIMITS = {"message": 25, "question": 30, "speech": 25, "compare": 6}   # per visit, so one person cannot use up the free quota
 MAX_CHARS = 600
 MAX_AUDIO = 4_000_000
+ANSWERS = {}              # finished model answers, so a repeated message or question is instant and costs no quota
 
 
 def handle(job, llm, used, dataset, speech_client=None):
@@ -29,7 +30,7 @@ def handle(job, llm, used, dataset, speech_client=None):
         return {"message": message, "question": question, "compare": compare}[kind](job, llm, over, dataset)
     except Exception as e:
         print(kind, "failed:", type(e).__name__, str(e)[:300])      # goes to the private app log, not the page
-        return {"error": engine.why_failed(e), "detail": f"{type(e).__name__}: {str(e)[:300]}"}
+        return {"error": engine.why_failed(e)}
 
 
 def gold_for(text, sent, dataset):
@@ -38,18 +39,28 @@ def gold_for(text, sent, dataset):
 
 def message(job, llm, over, dataset):
     text, sent = clean(job["text"]), date.fromisoformat(job["sent"])
-    r = engine.run_backup(text, sent, "This visit has used its agent runs.") if over else engine.run(text, sent, llm)
+    known = None if job.get("fresh") else ANSWERS.get((text, sent))
+    if known:
+        r = {**known, "cached": True}
+    else:
+        r = engine.run_backup(text, sent, "This visit has used its agent runs.") if over else engine.run(text, sent, llm)
+        if r["mode"] == "agents":
+            remember((text, sent), r)
     return {**r, "text": text, "sent": sent.isoformat(), "gold": gold_for(text, sent.isoformat(), dataset)}
 
 
 def question(job, llm, over, dataset):
     text = clean(job["text"])
     tasks = [{"name": str(t.get("name", ""))[:60], "due": str(t.get("due") or "")[:10]} for t in (job.get("tasks") or [])[:20]]
-    start = time.perf_counter()
+    start, key = time.perf_counter(), text.lower().rstrip("?. ")
+    if key in ANSWERS:
+        return {**ANSWERS[key], "cached": True}
     if llm is None:
         return {**explainer.backup_answer(text), "mode": "backup", "reason": "This visit has used its questions." if over else "No Gemini key is set."}
     try:
         r = {**explainer.answer(text, llm, tasks), "mode": "agent", "reason": ""}
+        if not re.search(r"\b(my|mera|mere|meri|due|today|aaj|tomorrow|kal|next|plan)\b", key):   # answers about the student's own list change
+            remember(key, r)
     except Exception as e:
         print("explainer failed:", type(e).__name__, str(e)[:300])
         r = {**explainer.backup_answer(text), "mode": "backup", "reason": engine.why_failed(e)}
@@ -91,6 +102,12 @@ def compare(job, llm, over, dataset):
             row["score"] = grade(llm, JUDGE.format(sent=sent, message=text, gold=gold, label=r["label"], reply=r["reply"]))
         rows.append(row)
     return {"text": text, "sent": sent.isoformat(), "gold": gold, "rows": rows}
+
+
+def remember(key, value):
+    if len(ANSWERS) > 300:
+        ANSWERS.pop(next(iter(ANSWERS)))
+    ANSWERS[key] = value
 
 
 def grade(llm, prompt):

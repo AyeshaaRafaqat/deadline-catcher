@@ -47,6 +47,19 @@ The architecture is hybrid: central routing, a sequential crew and one feedback 
 - **Ask the project**: typed or spoken questions, with answers read aloud
 - **Present**: a timed walkthrough with speaking notes
 
+## Measured results
+
+29 December 2026, `gemini-3.1-flash-lite`, 15 marked test messages, one run each. Raw answers: `experiment/llm_15_results.csv`.
+
+| System | Correct | Wrong dates saved | Needless questions | Median seconds | Tokens per message | Judge score |
+|---|---|---|---|---|---|---|
+| One agent | 13/15 | 2 | 0 | 1.3 | 419 | 4.5 |
+| One agent and tool | 13/15 | 2 | 0 | 1.9 | 1,411 | 4.5 |
+| Two agents | 12/15 | 1 | 2 | 5.4 | 2,170 | 4.3 |
+| Three agents and gate | 13/15 | 0 | 2 | 6.2 | 3,382 | 4.6 |
+
+Three agents with the gate saved no wrong dates, and one agent saved two, for the same number of correct answers. The price was two needless questions, about eight times the tokens and a slower answer. The gate stopped one wrong date and also blocked two correct ones. Fifteen messages is a small sample, so this is a first sign and not proof. Six calls failed on the Gemini side and were repeated.
+
 ## Backup mode
 
 If there is no Gemini key, the quota is used up, or Gemini is too slow, the page runs the same three roles as plain rules (`backup.py`) and says so on screen. Backup answers are not part of any reported result. Its rules were adjusted using the test messages, so a score for it on them would not be fair.

@@ -90,8 +90,8 @@ function resultView(r) {
   const gold = r.gold && ({ ask: 'ask the student', none: 'save nothing' }[r.gold] || `save ${nice(r.gold)}`);
   const verdict = el('div', { class: `verdict ${act}`, hidden: true }, el('h2', {}, act === 'save' ? `Saved for ${nice(r.out.date)}` : LABEL[act]), el('p', {}, r.out.reply || ''), extra);
   const view = el('article', {}, el('p', { class: 'message-title' }, r.text), verdict, list,
-    el('p', { class: 'note' }, r.mode === 'agents' ? `${model}, ${r.llm_calls} model calls, ${r.tokens.toLocaleString('en')} tokens, ${r.seconds.toFixed(1)} seconds.` : `Backup mode: plain rules, not a language model. ${r.reason}`, gold && ` Expected answer in our test set: ${gold}.`),
-    r.mode === 'agents' && el('div', {}, one, oneOut));
+    el('p', { class: 'note' }, r.mode === 'agents' ? `${model}, ${r.llm_calls} model calls, ${r.tokens.toLocaleString('en')} tokens, ${r.seconds.toFixed(1)} seconds.${r.cached ? ' This is the saved answer from an earlier run of the same message.' : ''}` : `Backup mode: plain rules, not a language model. ${r.reason}`, gold && ` Expected answer in our test set: ${gold}.`),
+    r.mode === 'agents' && el('div', {}, el('div', { class: 'row' }, one, r.cached && el('button', { onclick: () => { fill(r.text, r.sent); runAgents(true); } }, 'Run again with Gemini')), oneOut));
   const steps = [{ from: 'message', to: 'orchestrator', text: 'The orchestrator calls the deadline crew.', hold: 500 }];
   for (const i of items) {
     steps.push({ from: i.from, to: i.at, text: `${i.who}: ${i.text}`, show: () => (i.node.hidden = false), gate: i.at === 'gate' ? (act === 'save' ? 'open' : r.gated ? 'shut' : undefined) : undefined, color: i.from === 'verifier' && i.at === 'reader' ? 0xf0c36d : undefined, hold: 1300 });
@@ -100,13 +100,15 @@ function resultView(r) {
   steps.push({ from: 'gate', to: act, text: act === 'save' ? `Saved for ${nice(r.out.date)}.` : LABEL[act], show: () => (verdict.hidden = false), hold: 600 });
   return { view, steps, say: join(act === 'save' ? `Saved for ${nice(r.out.date)}.` : '', r.gated ? 'The evidence gate stopped a date that was not confirmed.' : '', act === 'save' ? '' : r.out.reply) };
 }
-$('run').onclick = async () => {
+$('run').onclick = () => runAgents(false);
+async function runAgents(fresh) {
   const texts = $('msg').value.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 5), sent = $('sent').value, note = $('run-note');
   if (!texts.length || !sent) return void (note.textContent = 'Type a message and choose the day it was sent.');
   $('run').disabled = true; hush(); $('results').replaceChildren(); let stopped = false;
   for (const [i, text] of texts.entries()) {
     note.className = 'note busy'; note.textContent = texts.length > 1 ? `The agents are reading message ${i + 1} of ${texts.length}` : 'The agents are working on it'; stage.say('The agents are working on it.');
-    const r = await request({ type: 'message', text, sent });
+    const slow = setTimeout(() => (note.textContent = 'Gemini is slow at the moment. If it takes too long, the page switches to backup rules.'), 9000);
+    const r = await request({ type: 'message', text, sent, fresh }); clearTimeout(slow);
     note.className = 'note';
     if (r.error) { note.textContent = r.error; stage.say(r.error); stopped = true; break; }
     const { view, steps, say } = resultView(r); $('results').append(view);
@@ -117,7 +119,7 @@ $('run').onclick = async () => {
   }
   if (!stopped) note.textContent = '';
   $('run').disabled = false;
-};
+}
 
 // ---------- deadlines and plan
 const gapTo = d => Math.round((new Date(d + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
@@ -169,11 +171,12 @@ function drawPerformance() {
   $('perf-filter').replaceChildren(...[['', 'All messages'], ...Object.entries(KIND)].map(([k, t]) => el('button', { 'aria-pressed': String(filter === k), onclick: () => { filter = k; drawPerformance(); } }, t)));
   const outcome = SYS.map(([s, name]) => { const c = { good: 0, bad: 0, meh: 0 }; of(s).forEach(r => c[verdictOf(r.label, byId[r.id].gold)]++); return { name, strong: s === 'proposed', label: `${c.good}/${n}`, parts: ['good', 'meh', 'bad'].map(k => ({ value: c[k], color: COL[k], name: VERDICT[k], text: `${c[k]} of ${n}` })) }; });
   const mean = (s, f) => { const r = of(s); return r.reduce((t, x) => t + f(x), 0) / r.length; }, llm = SYS.slice(2);
-  const simple = (f, fmt) => { const v = llm.map(([s, name]) => [s, name, mean(s, f)]); return { rows: v.map(([s, name, x]) => ({ name, strong: s === 'proposed', label: fmt(x), parts: [{ value: x, color: s === 'proposed' ? COL.ours : COL.base, text: fmt(x) }] })), max: Math.max(...v.map(x => x[2])) * 1.05 }; };
-  const time = simple(r => +r.seconds, x => x.toFixed(1) + ' s'), tok = simple(r => +r.tokens_in + +r.tokens_out, x => Math.round(x).toLocaleString('en')), judged = F.llm.every(r => r.score), sc = judged && simple(r => +r.score, x => x.toFixed(1));
+  const median = (s, f) => { const v = of(s).map(f).sort((a, b) => a - b), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const simple = (f, fmt, avg = mean) => { const v = llm.map(([s, name]) => [s, name, avg(s, f)]); return { rows: v.map(([s, name, x]) => ({ name, strong: s === 'proposed', label: fmt(x), parts: [{ value: x, color: s === 'proposed' ? COL.ours : COL.base, text: fmt(x) }] })), max: Math.max(...v.map(x => x[2])) * 1.05 }; };
+  const time = simple(r => +r.seconds, x => x.toFixed(1) + ' s', median), tok = simple(r => +r.tokens_in + +r.tokens_out, x => Math.round(x).toLocaleString('en')), judged = F.llm.every(r => r.score), sc = judged && simple(r => +r.score, x => x.toFixed(1));
   $('charts').replaceChildren(
-    figure('Decisions by system', `Correct answers out of ${n}. A wrong date saved is the harmful mistake.`, bars(outcome, { max: n }), legend([[COL.good, VERDICT.good], [COL.meh, 'Other mistake, such as a needless question'], [COL.bad, VERDICT.bad]]), true),
-    figure('Time per message', 'Average seconds. Shorter is better.', bars(time.rows, { max: time.max })), figure('Tokens per message', 'Average tokens in and out. Fewer is cheaper.', bars(tok.rows, { max: tok.max })),
+    figure('Decisions by system', `Correct answers out of ${n}. A wrong date saved is the harmful mistake.`, bars(outcome, { max: n }), legend([[COL.good, VERDICT.good], [COL.meh, 'Other mistake, such as a needless question'], [COL.bad, VERDICT.bad]])),
+    figure('Time per message', 'Median seconds. Gemini was busy during the test and a few replies were very slow, so the median is fairer than the average.', bars(time.rows, { max: time.max })), figure('Tokens per message', 'Average tokens in and out. Fewer is cheaper.', bars(tok.rows, { max: tok.max })),
     ...(sc ? [figure('Judge score', 'Average grade from 1 to 5, given by a separate Gemini call that does not see which system answered.', bars(sc.rows, { max: 5 }))] : []));
   const cell = (s, id) => { const r = all.find(x => x.system === s && x.id === id); if (!r) return ''; const v = verdictOf(r.label, byId[id].gold); return el('span', { class: 'cell ' + { good: 'good', meh: 'meh', bad: 'badd' }[v], 'data-tip': `${SYSNAME[s]}: ${VERDICT[v]}` }, isDate(r.label) ? r.label.slice(5) : r.label === 'none' ? 'ignore' : r.label); };
   $('perf-more').replaceChildren(el('details', { open: true }, el('summary', {}, el('b', {}, 'Every answer, message by message')), el('div', { class: 'scroll' }, el('table', { class: 'grid' }, el('tr', {}, el('th', {}, 'Message'), el('th', {}, 'Correct'), ...SYS.map(([, t]) => el('th', {}, t))), ...shown.map(id => el('tr', {}, el('td', {}, byId[id].message), el('td', {}, isDate(byId[id].gold) ? byId[id].gold.slice(5) : byId[id].gold === 'none' ? 'ignore' : byId[id].gold), ...SYS.map(([s]) => el('td', {}, cell(s, id)))))))),
@@ -236,8 +239,15 @@ $('tour-next').onclick = () => step < TOUR.length - 1 ? showStep(step + 1) : end
 
 // ---------- go
 drawTasks(); go('start'); connect();
+function drawFound() {
+  // The two numbers that answer the research question, straight from the log.
+  const byId = Object.fromEntries(F.dataset.map(d => [d.id, d])), n = new Set(F.llm.map(r => r.id)).size; if (!n) return;
+  const sum = s => { const r = F.llm.filter(x => x.system === s); return { right: r.filter(x => x.label === byId[x.id].gold).length, wrong: r.filter(x => verdictOf(x.label, byId[x.id].gold) === 'bad').length, tokens: r.reduce((t, x) => t + +x.tokens_in + +x.tokens_out, 0) / r.length }; };
+  const one = sum('single'), all = sum('proposed');
+  $('found').replaceChildren(el('h2', {}, `What we measured on ${n} test messages`), el('div', { class: 'found' }, el('div', {}, el('b', {}, `${one.wrong} vs ${all.wrong}`), 'wrong dates saved, one agent against three agents with the gate'), el('div', {}, el('b', {}, `${one.right} vs ${all.right}`), `correct decisions out of ${n}`), el('div', {}, el('b', {}, `${(all.tokens / one.tokens).toFixed(1)} times`), 'the tokens, which is the cost of using three agents'), el('button', { 'data-go': 'performance' }, 'See the charts')));
+}
 facts.then(f => {
-  F = f; drawPerformance();
+  F = f; drawPerformance(); drawFound();
   const clear = new Set(F.dataset.filter(d => d.category === 'clear').map(d => d.id)), r = F.llm.filter(x => x.system === 'proposed' && clear.has(x.id));
   if (r.length) { const good = r.filter(x => x.label === F.dataset.find(d => d.id === x.id).gold).length; $('app-source').textContent = `In our test, the agents saved the right date for ${good} of ${r.length} clear messages.`; }
   else $('app-source').textContent = '90% is an assumption.';

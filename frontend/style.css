@@ -44,6 +44,7 @@ input[type=range]{width:100%;accent-color:var(--green);padding:0;border:0;backgr
 main{max-width:1180px;margin:0 auto;padding:clamp(1.6rem,4vw,3.4rem) clamp(1rem,4vw,3rem) 9rem}
 .row,.next{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.9rem 0}
 .next{margin-top:2.4rem}
+.found{display:flex;flex-wrap:wrap;gap:1.2rem 3.2rem;align-items:start;margin:1rem 0 .4rem}.found button{align-self:center}.found div{max-width:24ch}.found b{display:block;font:700 2.6rem Bricolage;line-height:1.05;font-variant-numeric:tabular-nums}
 .two,.work{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:1.2rem 3rem}
 .work{gap:1.2rem;align-items:stretch;margin:1.2rem 0}
 @media(min-width:900px){.work{grid-template-columns:minmax(320px,400px) 1fr}}

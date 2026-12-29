@@ -3,6 +3,7 @@ import csv
 import re
 from functools import lru_cache
 from pathlib import Path
+from statistics import median
 
 import deadline_mas as mas
 from crewai import Agent, Crew, Process, Task
@@ -25,7 +26,7 @@ def results_section():
         if r:
             right = sum(x["label"] == x["gold"] for x in r)
             wrong = sum(x["label"][:2] == "20" and x["label"] != x["gold"] for x in r)
-            secs = sum(float(x["seconds"]) for x in r) / len(r)
+            secs = median(float(x["seconds"]) for x in r)      # the median, because a few Gemini replies are very slow
             tokens = sum(int(x["tokens_in"]) + int(x["tokens_out"]) for x in r) / len(r)
             parts.append(f"{name}: {right} of {len(r)} correct, {wrong} wrong dates saved, {secs:.1f} seconds and {tokens:,.0f} tokens per message")
     return ("## Results and performance\nkeywords: result, results, performance, accuracy, how well, better, best, score, cost, tokens, time, faster, slower, numbers, compare, natija\n"
