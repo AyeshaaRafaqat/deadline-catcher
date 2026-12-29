@@ -2,7 +2,7 @@
 import { iso, plus, today } from './lib.js';
 
 const KEY = 'deadlinecatcher';
-let S = { tasks: [], log: [], hours: 2 };
+let S = { tasks: [], log: [], runs: [], hours: 2 };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* first visit, or storage is blocked */ }
 const listeners = [];
 export const onChange = f => listeners.push(f);
@@ -13,11 +13,33 @@ export const tasks = () => [...S.tasks].sort((a, b) => (a.due || '9').localeComp
 export const left = t => Math.max(0, t.hours - t.spent);
 export const freeHours = () => S.hours;
 export function setHours(h) { S.hours = Math.min(12, Math.max(1, h || 1)); changed(); }
-export function addTask(name, due, hours, message = '') {
-  const same = S.tasks.find(t => t.name.toLowerCase() === name.toLowerCase() && t.due === due);
-  if (same) return same;
-  const t = { id: uid(), name, due, hours, spent: 0, message }; S.tasks.push(t); changed(); return t;
+const words = s => [...new Set(s.toLowerCase().match(/[a-z0-9]+/g) || [])].filter(w => !/^(ka|ki|ke|ko|the|a|an|of|for)$/.test(w));
+const within = (a, b) => a.length > 0 && a.every(w => b.includes(w));
+const MOVED = /\b(moved|postponed|extended|shifted|rescheduled|delayed|preponed|aage|agay)\b/i;
+/** Saves a deadline. A message that says "postponed" moves the open task with the same name instead. Returns {task, was}. */
+export function addTask(name, due, hours, message = '', extra = {}) {
+  const w = words(name), open = S.tasks.filter(t => left(t)), same = open.filter(t => { const v = words(t.name); return within(w, v) && within(v, w); });
+  const twin = S.tasks.find(t => t.due === due && t.name.toLowerCase() === name.toLowerCase()); if (twin) return { task: twin };
+  let old = same.find(t => !t.due && due);
+  if (!old && due && MOVED.test(message)) { const near = same.length ? same : open.filter(t => { const v = words(t.name); return within(w, v) || within(v, w); }); if (near.length === 1) old = near[0]; }
+  if (old) { const was = old.due; Object.assign(old, { due, message }); changed(); return { task: old, was }; }
+  const t = { id: uid(), name, due, hours, spent: 0, message, ...extra }; S.tasks.push(t); changed(); return { task: t };
 }
+export const openByName = name => S.tasks.find(t => left(t) && t.name.toLowerCase() === name.toLowerCase());
+export const runs = () => S.runs;
+export function addRun(r) { S.runs = [{ ...r, at: Date.now() }, ...S.runs].slice(0, 40); changed(); }
+export const studyLog = () => S.log;
+export const hasSample = () => S.tasks.some(t => t.sample);
+export function removeSample() { const ids = S.tasks.filter(t => t.sample).map(t => t.id); S.tasks = S.tasks.filter(t => !t.sample); S.log = S.log.filter(l => !ids.includes(l.id)); changed(); }
+export function addSample() {
+  const on = n => iso(plus(new Date(), n));
+  for (const [name, n, hours, spent] of [['CN quiz', 2, 3, 1], ['OS assignment', 5, 6, 2], ['DBMS lab report', 7, 4, 0], ['AI project', 12, 10, 3], ['SE presentation', 9, 3, 3]]) {
+    const t = { id: uid(), name, due: on(n), hours, spent, message: '', sample: true }; S.tasks.push(t);
+    for (let h = spent, d = -1; h > 0; h--, d--) S.log.push({ key: uid(), id: t.id, name, h: 1, date: on(d) });
+  }
+  changed();
+}
+export function clearAll() { S = { tasks: [], log: [], runs: [], hours: 2 }; changed(); }
 export function edit(id, change) { Object.assign(S.tasks.find(t => t.id === id), change); changed(); }
 export function remove(id) { S.tasks = S.tasks.filter(t => t.id !== id); S.log = S.log.filter(l => l.id !== id); changed(); }
 export function toggleDone(t) { edit(t.id, { spent: left(t) ? t.hours : 0 }); }

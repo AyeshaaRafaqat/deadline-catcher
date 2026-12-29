@@ -64,16 +64,22 @@ export function microphone(button, got, say) {
     catch (e) {
       return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone is blocked. Allow it from the icon beside the address bar, then try again.');
     }
+    // Chrome and Edge can show the words live. Gemini still writes the final text, because it knows Roman Urdu better.
+    let heard = '', live = null; const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (R && !/android|iphone|ipad/i.test(navigator.userAgent)) try {
+      live = new R(); live.lang = 'en-IN'; live.interimResults = live.continuous = true; live.onerror = () => {};
+      live.onresult = e => { heard = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (rec) say(heard); }; live.start();
+    } catch { live = null; }
     const parts = [], timer = setTimeout(() => rec?.stop(), 45000);
     rec = new MediaRecorder(stream);
     rec.ondataavailable = e => parts.push(e.data);
     rec.onstop = async () => {
-      clearTimeout(timer); stream.getTracks().forEach(t => t.stop());
+      clearTimeout(timer); try { live?.stop(); } catch { /* already stopped */ } stream.getTracks().forEach(t => t.stop());
       const type = rec.mimeType; rec = null; busy = true; button.disabled = true;
       button.classList.remove('live'); button.textContent = 'Speak'; say('Writing down what you said');
       try {
         const r = await request({ type: 'speech', audio: await toWav(new Blob(parts, { type })) });
-        say(r.error || ''); if (r.text) got(r.text);
+        const text = r.text || heard; say(text ? '' : r.error); if (text) got(text);
       } catch { say('That recording could not be read. Please try again.'); }
       busy = false; button.disabled = false;
     };

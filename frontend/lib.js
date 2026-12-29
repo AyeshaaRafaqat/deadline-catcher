@@ -18,17 +18,18 @@ export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
 export const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const nice = s => day(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export const short = s => day(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 export const today = () => iso(new Date());
 
 // ---- Streamlit component protocol. One request at a time, because a new value would interrupt a running script.
 const send = (type, data = {}) => parent.postMessage({ isStreamlitMessage: true, type, ...data }, '*');
 let waiting = null, queue = Promise.resolve(), ready;
-export const facts = new Promise(r => (ready = r));
+const facts = new Promise(r => (ready = r));
 export let model = '';
 addEventListener('message', e => {
   if (e.source !== parent || e.data?.type !== 'streamlit:render') return;
   const a = e.data.args;
-  model = a.model; ready(a.facts);
+  model = a.model; ready();
   if (waiting && a.reply?.id === waiting.id) { const w = waiting; waiting = null; w.done(a.reply); }
 });
 export function request(job) {

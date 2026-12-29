@@ -7,12 +7,12 @@ const GREEN = 0x5cc79a, AMBER = 0xf0c36d, GREY = 0x8aa39a, BLUE = 0x7fb6e8;
 const NODES = {
   message: [-8.2, 0, 'card', 0xd9f0e4, 'Message or question'], orchestrator: [-5.4, 0, 'hub', AMBER, 'Orchestrator'],
   reader: [-2.6, 0, 'robot', GREEN, 'Reader'], calendar: [.4, 0, 'robot', GREEN, 'Calendar Resolver'], verifier: [3.4, 0, 'robot', GREEN, 'Verifier'],
-  tool: [.4, 3.5, 'tool', BLUE, 'resolve_date tool'], gate: [6.2, 0, 'gate', AMBER, 'Evidence gate'],
+  tool: [.4, 3.5, 'tool', BLUE, 'Calendar tool'], gate: [6.2, 0, 'gate', AMBER, 'Evidence gate'],
   save: [9, -2, 'disc', GREEN, 'Save'], ask: [9, 0, 'disc', AMBER, 'Ask'], ignore: [9, 2, 'disc', GREY, 'Ignore'],
-  explainer: [-1.2, -5, 'robot', BLUE, 'Explainer'], notes: [2.2, -5, 'shelf', BLUE, 'Knowledge base'], answer: [5.4, -5, 'disc', BLUE, 'Spoken answer'],
+  assistant: [-1.2, -5, 'robot', BLUE, 'Assistant'], notes: [2.2, -5, 'shelf', BLUE, 'Notes and deadlines'], answer: [5.4, -5, 'disc', BLUE, 'Answer'],
   planner: [-3.6, 3.5, 'tool', AMBER, 'Study planner'],
 };
-const LINKS = ['message orchestrator', 'orchestrator reader', 'reader calendar', 'calendar tool', 'calendar verifier', 'verifier gate', 'gate save', 'gate ask', 'gate ignore', 'orchestrator explainer', 'explainer notes', 'explainer answer', 'orchestrator planner', 'verifier reader loop'];
+const LINKS = ['message orchestrator', 'orchestrator reader', 'reader calendar', 'calendar tool', 'calendar verifier', 'verifier gate', 'gate save', 'gate ask', 'gate ignore', 'orchestrator assistant', 'assistant notes', 'assistant answer', 'orchestrator planner', 'verifier reader loop'];
 
 const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .45, metalness: .1, ...o });
 const mesh = (g, m, x = 0, y = 0, z = 0) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); n.castShadow = true; return n; };
@@ -101,7 +101,7 @@ export function createStage(onPick) {
       const tall = { robot: 2.65, gate: 2.7, hub: 2.1 }[NODES[id][2]] || 1.7;
       v.set(g.position.x, NODES[id][2] === 'disc' ? .75 : tall, g.position.z).project(cam);
       const side = W < 500 && id === 'gate' ? 1 : 0;      // on a phone the gate's label would sit under Save, Ask and Ignore
-      tags[id].style.transform = `translate(${(v.x + 1) / 2 * W + side * 66}px,${(1 - v.y) / 2 * H + side * 28}px) translate(-50%,-50%)`;
+      tags[id].style.transform = `translate(${(v.x + 1) / 2 * W + side * 66}px,${(1 - v.y) / 2 * H + side * 28 - (id === 'gate' && W >= 500 && W < 800 ? 16 : 0)}px) translate(-50%,-50%)`;
     }
     r.render(scene, cam);
   }

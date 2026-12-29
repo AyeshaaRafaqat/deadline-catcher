@@ -1,5 +1,5 @@
 # Project notes
-The Explainer agent answers only from these notes. The first paragraph of each section is written to be read aloud.
+The Assistant answers questions about the app only from these notes. The first paragraph of each section is written to be read aloud.
 
 ## Research question
 keywords: research question, rq, investigate, find out, hypothesis, aim, tehqeeq, sawal
@@ -28,7 +28,7 @@ We did not choose a decentralised or debate design, because the steps depend on 
 
 ## Orchestrator
 keywords: orchestrator, manager, coordinate, route, routing, controller, delegate, delegation
-The orchestrator is a program, not an agent. It sends a class message to the deadline crew, a question to the Explainer agent and a list of tasks to the study planner. It also controls the feedback loop, the time limits and the backup mode.
+The orchestrator is a program, not an agent. It sends a class message to the deadline crew, a question to the Assistant and a list of tasks to the study planner. It also controls the feedback loop, the time limits and the backup mode.
 We kept it as code because routing here is a fixed decision, so a language model would add cost and a new way to fail.
 
 ## Reader agent
@@ -51,10 +51,15 @@ keywords: evidence gate, gate, hallucination, wrong date, safety, guarantee, fin
 The evidence gate is the last check, and it is ordinary code, so no agent can talk its way past it. A date is saved only if the calendar tool returned exactly that date as certain. If the date was counted from kal or parson, the Reader must also quote a verb that is really in the message.
 A real example is quiz Friday 21 January ko hoga. In 2027 that day is a Thursday. The Verifier wanted to save it anyway, twice, and the gate stopped it and asked the student.
 
-## Explainer agent
-keywords: explainer, question answering, voice, audio, answer questions, assistant, speak, who are you, fourth agent
-I am the Explainer, a fourth agent that answers questions about this project. I search the project notes with a tool and answer only from what I find. If the notes do not cover something, I say so.
-Questions can be typed or spoken. Gemini turns the recording into text, and the browser reads the answer aloud.
+## Assistant agent
+keywords: assistant, explainer, question answering, voice, audio, answer questions, speak, who are you, fourth agent
+I am the Assistant, the fourth agent. I answer questions about your deadlines and study plan, and about how this app works. I look things up with tools before I answer, and I say so when I do not know.
+I can suggest a change, such as adding or moving a deadline, but nothing changes until you press the button. A date I suggest must first be confirmed by the calendar tool. Questions can be typed or spoken. Gemini turns the recording into text, and the browser reads the answer aloud.
+
+## How to use the app
+keywords: how to use, use the app, start, add a message, export, calendar file, help, features, what can you do
+Paste, type or speak a class message in the Inbox and press Find deadlines. A certain date is saved. If the date is not certain, you choose the day. The Study plan page spreads the work over your free hours, and Insights shows your progress.
+You can also add a deadline by hand, see the month, search, change a date, mark work as done, and export everything to your calendar app.
 
 ## Communication between agents
 keywords: communicate, communication, message passing, context, share, pass, talk
@@ -63,7 +68,7 @@ Each report is JSON with fixed fields, so the program can check it.
 
 ## Memory and knowledge base
 keywords: memory, knowledge base, store, storage, data, database, rag, retrieval, notes, saved, privacy
-There are three kinds of memory. Task context holds the reports for one message. The knowledge base holds the project notes that the Explainer searches. The student's saved deadlines stay in their own browser.
+There are three kinds of memory. Task context holds the reports for one message. The knowledge base holds the notes that the Assistant searches. The student's saved deadlines stay in their own browser.
 There is no user database. Messages are sent to Google Gemini for processing, so private details should not be pasted.
 
 ## Framework and model
@@ -83,12 +88,12 @@ Wrongly saved dates matter most, because a wrong save is silent, while an extra 
 
 ## Limitations
 keywords: limitation, limit, weakness, fail, drawback, error, mistake, not work, problem with system
-The test set is small and was not collected from real students. Each message is read alone, so a later message that changes a deadline is not linked to the first one. The gate checks that a verb was quoted, but not that its tense was understood.
+The test set is small and was not collected from real students. The agents read each message alone. If a later message says that a deadline moved, the app updates the saved deadline only when the names match. The gate checks that a verb was quoted, but not that its tense was understood.
 One of the 15 test messages, kal OOP viva, was seen failing before we added the verb rule, so it can no longer count as unseen.
 
 ## Future work
 keywords: future, next, improve, extend, whatsapp, later
-Next we want to test on real class messages with names removed, link messages that change or cancel an earlier deadline, support Urdu script, and connect to a chat app with the students' permission.
+Next we want to test on real class messages with names removed, understand cancelled deadlines and changes that use a different name, support Urdu script, and connect to a chat app with the students' permission.
 
 ## Class simulation
 keywords: simulation, class simulation, agent based model, agent-based, abm, students, 3d, netlogo, emergent, class experiment

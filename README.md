@@ -19,8 +19,8 @@ flowchart LR
     V --> G[Evidence gate]
     T -->|confirmed dates| G
     G --> D[Save, ask or ignore]
-    O --> E[Explainer agent]
-    E <--> K[Knowledge base]
+    O --> E[Assistant agent]
+    E <--> K[Notes and deadlines]
     E --> A[Spoken answer]
     O --> P[Study planner]
 ```
@@ -30,22 +30,21 @@ flowchart LR
 | Reader (agent) | Says what the message announces and quotes its date words | None |
 | Calendar Resolver (agent) | Turns the date words into a date | `resolve_date` |
 | Verifier (agent) | Checks both against the message, and can send the work back once | None |
-| Explainer (agent) | Answers questions about the project from its notes | `search_project_notes` |
+| Assistant (agent) | Answers questions about your deadlines and the app, and suggests changes | `read_my_deadlines`, `search_app_notes`, `resolve_date`, `suggest_change` |
 | Orchestrator (code) | Routes each request and keeps it inside its limits | |
 | Evidence gate (code) | Saves a date only if the calendar tool returned it as certain. A date counted from *kal* or *parson* also needs a verb that is really in the message. | |
 
 The architecture is hybrid: central routing, a sequential crew and one feedback loop. Built with CrewAI, Gemini 3.1 Flash-Lite and Streamlit.
 
-## What the page has
+## The app
 
-- **Start**: research question, problem statement and research gap
-- **Architecture**: a 3D view where a message travels between the agents, and how each lecture component is covered
-- **Live agents**: type or speak class messages, watch every hand-over, keep a deadline list and export it to a calendar
-- **Performance**: charts from logged runs, and a live comparison of four systems
-- **Class simulation**: an agent-based model of a class with and without the app. Its chances are assumed.
-- **Study plan**: spreads study hours over the days before each deadline
-- **Ask the project**: typed or spoken questions, with answers read aloud
-- **Present**: a timed walkthrough with speaking notes
+- **Inbox**: paste, type or speak class messages and watch the agents work in 3D. An uncertain message is kept until you choose the day, and "postponed to" moves the saved deadline.
+- **Deadlines**: list and month view, search, manual entry, edit, done and undo, calendar export
+- **Study plan**: spreads study hours over your free time and warns when the work does not fit. It can be read aloud.
+- **Insights**: charts of your progress and of what the agents decided
+- **Agents**: the 3D system, each agent's role and tools, and a log of runs that can be replayed
+- **Class lab**: an agent-based simulation of a class with and without the app. Its chances are assumed.
+- **Assistant**: answers typed or spoken questions about your deadlines and the app, in English or Roman Urdu. It can suggest a change, which you confirm with a button.
 
 ## Measured results
 
@@ -82,9 +81,9 @@ Tests, no key needed: `python -m unittest discover tests`
 | Path | What it is |
 |---|---|
 | `app.py` | Connects the page to the orchestrator |
-| `orchestrator.py` | Routes messages, questions, recordings and comparisons |
+| `orchestrator.py` | Routes messages, questions and recordings |
 | `deadline_mas.py` | The deadline crew, the calendar tool and the evidence gate, plus the simpler systems used for comparison |
-| `explainer.py`, `knowledge.md` | The Explainer agent and its knowledge base |
+| `assistant.py`, `knowledge.md` | The Assistant agent and its notes |
 | `engine.py`, `backup.py` | Time limits and the rule-based backup |
 | `frontend/` | The interface. Three.js (MIT) and two open fonts are included in `frontend/vendor`. |
 | `experiment/` | Test set of 60 messages, logged results, notebook and scripts |

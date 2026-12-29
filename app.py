@@ -2,7 +2,6 @@
 
 The interface is in frontend/. This file only connects it to the orchestrator.
 """
-import csv
 import os
 from pathlib import Path
 
@@ -49,30 +48,13 @@ def get_speech(key):
     return genai.Client(api_key=key, http_options=HttpOptions(timeout=25_000))
 
 
-def rows(name):
-    path = HERE / "experiment" / name
-    if not path.exists():
-        return []
-    with open(path, encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
-
-
-@st.cache_data
-def facts(version):
-    """Everything the page shows that comes from files: the test set and the measured results."""
-    data = rows("dataset.csv")
-    keep = ("system", "id", "label", "seconds", "tokens_in", "tokens_out", "llm_calls", "gated", "score", "model", "when")
-    return {"dataset": data, "rules": rows("rules_results.csv"), "llm": [{k: r.get(k, "") for k in keep} for r in rows("llm_15_results.csv")]}
-
-
 KEY, MODEL = secret("GEMINI_API_KEY"), secret("GEMINI_MODEL", "gemini/gemini-3.1-flash-lite")
 state = st.session_state
 state.setdefault("reply", None)
 state.setdefault("last", None)
 state.setdefault("used", {})
-known = facts(sum(p.stat().st_mtime_ns for p in (HERE / "experiment").glob("*.csv")))
 
-job = page(reply=state.reply, facts=known, model=MODEL.split("/")[-1] if KEY else "", key="page", default=None)
+job = page(reply=state.reply, model=MODEL.split("/")[-1] if KEY else "", key="page", default=None)
 
 if job and job.get("id") != state.last:
     state.last = job["id"]
@@ -81,5 +63,5 @@ if job and job.get("id") != state.last:
         kind = "question" if job.get("type") == "question" else "message"
         llm = get_llm(KEY, MODEL, kind)
     speech = (get_speech(KEY), MODEL.split("/")[-1]) if KEY else None
-    state.reply = {"id": job["id"], **orchestrator.handle(job, llm, state.used, known["dataset"], speech)}
+    state.reply = {"id": job["id"], **orchestrator.handle(job, llm, state.used, speech)}
     st.rerun()

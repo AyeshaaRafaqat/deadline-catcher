@@ -54,12 +54,12 @@ export function ranges(rows) {
   return svg;
 }
 /** days: [{name, tip, parts:[{name,h}], }], cap */
-export function columns(days, cap) {
-  const W = 760, H = 200, L = 34, n = Math.max(days.length, 7), slot = (W - L) / n, Y = v => 14 + (1 - v / Math.max(cap, 1)) * (H - 46), svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Planned study hours for each day' });
+export function columns(days, cap, unit = 'h', label = 'Planned study hours for each day', W = 760) {
+  const H = 200, L = 34, n = Math.max(days.length, 7), slot = (W - L) / n, Y = v => 14 + (1 - v / Math.max(cap, 1)) * (H - 46), svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label });
   for (const t of ticks(cap)) svg.append(s('line', { x1: L, x2: W, y1: Y(t), y2: Y(t), stroke: LINE }), s('text', { x: L - 8, y: Y(t) + 4, 'text-anchor': 'end', 'font-size': 12, fill: SOFT }, t));
   days.forEach((d, i) => {
     const x = L + i * slot + slot / 2, w = Math.min(24, slot * .6); let sum = 0;
-    d.parts.forEach((p, k) => { const a = Y(sum), b = Y(sum + p.h), g = s('g', { 'data-tip': `${d.tip}. ${p.name}: ${p.h} h` }), last = k === d.parts.length - 1; g.append(s('rect', { x: x - slot / 2, y: b, width: slot, height: a - b, fill: 'transparent' }), s('path', { d: last ? `M${x - w / 2} ${a}V${b + 4}q0 -4 4 -4h${w - 8}q4 0 4 4V${a}z` : `M${x - w / 2} ${a}V${b + 2}h${w}V${a}z`, fill: '#1b6249' })); svg.append(g); sum += p.h; });
+    d.parts.forEach((p, k) => { const a = Y(sum), b = Y(sum + p.h), g = s('g', { 'data-tip': `${d.tip}. ${p.name}: ${p.h} ${unit}` }), last = k === d.parts.length - 1; g.append(s('rect', { x: x - slot / 2, y: b, width: slot, height: a - b, fill: 'transparent' }), s('path', { d: last ? `M${x - w / 2} ${a}V${b + 4}q0 -4 4 -4h${w - 8}q4 0 4 4V${a}z` : `M${x - w / 2} ${a}V${b + 2}h${w}V${a}z`, fill: '#1b6249' })); svg.append(g); sum += p.h; });
     svg.append(s('text', { x, y: H - 12, 'text-anchor': 'middle', 'font-size': 12, fill: SOFT }, d.name));
   });
   return svg;

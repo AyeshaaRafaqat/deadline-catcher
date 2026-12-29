@@ -7,128 +7,76 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <button class="brand" data-go="start">DeadlineCatcher</button>
-  <nav aria-label="Sections">
-    <button data-go="start">Start</button>
-    <button data-go="architecture">Architecture</button>
-    <button data-go="agents">Live agents</button>
-    <button data-go="performance">Performance</button>
-    <button data-go="class">Class simulation</button>
-    <button data-go="plan">Study plan</button>
-  </nav>
-  <div class="tools">
-    <button id="voice" class="quiet" aria-pressed="true">Voice on</button>
-    <button id="present" class="quiet">Present</button>
-    <button id="ask-open" class="solid">Ask the project</button>
-  </div>
-</header>
+<aside class="side">
+  <button class="brand" data-go="inbox">DeadlineCatcher</button>
+  <nav aria-label="Pages" id="nav"></nav>
+  <div class="side-foot"><button id="voice" aria-pressed="true"></button><button id="help-open"></button></div>
+</aside>
 
 <main>
-<section id="start">
-  <p class="lead">Research question</p>
-  <h1>Do specialised agents save fewer wrong deadlines than one agent, and what does that cost?</h1>
-  <p class="intro">Students miss coursework because deadlines are buried in class chats that mix English and Roman Urdu. DeadlineCatcher reads a message with three AI agents, saves a date only when a calendar program confirms it, and asks the student when it cannot.</p>
-
-  <div class="kal" id="kal">
-    <div>
-      <h2>The problem in one word</h2>
-      <p><em>Kal</em> means both tomorrow and yesterday. Only the verb decides. Change it and see.</p>
-      <div class="choices" role="group" aria-label="Choose the verb">
-        <button data-verb="hoga" aria-pressed="true">hoga</button><button data-verb="tha" aria-pressed="false">tha</button><button data-verb="" aria-pressed="false">no verb</button>
+<section id="inbox">
+  <header class="head"><h1>Inbox</h1></header>
+  <div class="work">
+    <div class="panel">
+      <label for="msg">Class messages, one per line</label>
+      <textarea id="msg" rows="4" maxlength="1500" placeholder="kal subah 9 baje CN ka quiz hoga"></textarea>
+      <div class="examples" id="examples" role="group" aria-label="Examples"></div>
+      <div class="fields">
+        <label title="Words like kal and Friday are counted from this day">Sent on<input type="date" id="sent"></label>
+        <label>Study hours<input type="number" id="need" min="0.5" max="60" step="0.5" value="3"></label>
+        <button id="mic" type="button">Speak</button>
       </div>
+      <button id="run" class="solid wide">Find deadlines</button>
+      <p class="note" id="run-note" role="status"></p>
     </div>
-    <div class="kal-view" aria-live="polite">
-      <p class="bubble">kal OS ka quiz <b id="kal-verb">hoga</b></p>
-      <div class="days" id="kal-days"><span data-d="-1">Yesterday</span><span data-d="0">Sent today</span><span data-d="1">Tomorrow</span></div>
-      <p id="kal-say"></p>
-    </div>
+    <div class="stage" data-stage></div>
   </div>
-
-  <div id="found"></div>
-
-  <div class="two">
-    <div>
-      <h2>Problem statement</h2>
-      <p>Given a class message and the day it was sent, the system must choose one action: <b>save</b> one due date, <b>ask</b> the student, or <b>ignore</b> the message.</p>
-      <p>The two mistakes are not equal. A needless question costs seconds. A wrong date saved silently can cost the marks for the work, because the student now trusts the calendar.</p>
-    </div>
-    <div>
-      <h2>Research gap</h2>
-      <p>None of the ten papers we reviewed does all three of these together.</p>
-      <ul class="plain">
-        <li><b>Dates in Roman Urdu chat.</b> Date tools were tested on formal text, and Roman Urdu studies extract no dates.</li>
-        <li><b>Asking as a correct answer.</b> Date methods are scored only on the value they return.</li>
-        <li><b>A check that is not a language model.</b> A model reviewing its own answer can make it worse.</li>
-      </ul>
-    </div>
-  </div>
-  <div class="next"><button class="solid" data-go="architecture">See how the agents work</button><button class="quiet" data-go="agents">Try a message</button></div>
+  <div id="results"></div>
+  <div class="head sub"><h2>Next up</h2><button data-go="deadlines">All deadlines</button></div>
+  <div id="next"></div>
 </section>
 
-<section id="architecture" hidden>
-  <h1>One orchestrator, four agents, one gate</h1>
-  <p class="intro">A hybrid design: an orchestrator routes each request, the deadline crew works in sequence, and the Verifier can send the work back once. Drag to turn the scene. Choose a part to see its role, goal, backstory and tools.</p>
-  <div class="stage" data-stage></div>
-  <div class="row"><button class="solid" id="play-demo">Follow a message</button><button class="quiet" id="play-ask">Follow a question</button><span id="stage-note" class="note" aria-live="polite"></span></div>
-  <div class="parts" id="parts" role="group" aria-label="Parts of the system"></div>
-  <div class="detail" id="detail" aria-live="polite"></div>
-  <h2>Lecture components in this system</h2>
-  <div class="scroll"><table id="components"></table></div>
-  <h2>Why hybrid</h2>
-  <div class="scroll"><table id="styles"></table></div>
+<section id="deadlines" hidden>
+  <header class="head"><h1>Deadlines</h1><div class="row"><button id="add-open" class="solid">Add deadline</button><button id="ics">Export calendar</button></div></header>
+  <form id="add" class="panel fields" hidden>
+    <label class="grow">Name<input id="add-name" maxlength="60" required></label><label>Due<input type="date" id="add-due"></label><label>Study hours<input type="number" id="add-hours" min="0.5" max="60" step="0.5" value="3" required></label><button class="solid">Save</button><button type="button" id="add-close">Cancel</button>
+  </form>
+  <div class="stats" id="stats"></div>
+  <div class="row"><input id="find" type="search" placeholder="Search" aria-label="Search deadlines"><div class="switch" role="group" aria-label="View"><button data-view="list" aria-pressed="true">List</button><button data-view="month" aria-pressed="false">Month</button></div><span id="list-note" class="note" role="status"></span></div>
+  <div id="list"></div>
+</section>
+
+<section id="plan" hidden>
+  <header class="head"><h1>Study plan</h1><div class="row"><label class="inline">Free hours a day<input type="number" id="hours" min="1" max="12" value="2"></label><button id="read-plan">Read today's plan</button></div></header>
+  <div id="plan-chart"></div>
+  <div id="days"></div>
+</section>
+
+<section id="insights" hidden>
+  <header class="head"><h1>Insights</h1></header>
+  <div class="stats" id="in-stats"></div>
+  <div class="charts" id="in-charts"></div>
 </section>
 
 <section id="agents" hidden>
-  <h1>Give the agents a class message</h1>
+  <header class="head"><h1>Agents</h1><button id="replay" class="solid">Replay last message</button></header>
+  <div class="stage wide-stage" data-stage></div>
+  <div class="parts" id="parts" role="group" aria-label="Parts of the system"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+  <h2>Recent runs</h2>
+  <div class="scroll" id="runs"></div>
+</section>
+
+<section id="lab" hidden>
+  <header class="head"><h1>Class lab</h1></header>
   <div class="work">
     <div class="panel">
-      <div class="examples" id="examples" role="group" aria-label="Examples"></div>
-      <label for="msg">Class message, one per line</label>
-      <textarea id="msg" rows="3" maxlength="1500">kal subah 9 baje CN ka quiz hoga, chapter 3 and 4</textarea>
-      <div class="fields">
-        <label>Sent on<input type="date" id="sent"></label>
-        <label>Study hours needed<input type="number" id="need" min="0.5" max="60" step="0.5" value="3"></label>
-        <button id="mic" class="quiet">Speak</button>
-      </div>
-      <button id="run" class="solid wide">Run the agents</button>
-      <p class="note" id="run-note" role="status"></p>
-    </div>
-    <div class="stage small" data-stage></div>
-  </div>
-  <div id="results"></div>
-  <h2>My deadlines</h2>
-  <div class="stats" id="stats"></div>
-  <div class="row"><input id="find" type="search" placeholder="Search deadlines" aria-label="Search deadlines"><button class="quiet" id="ics">Add to my calendar</button></div>
-  <div id="list"></div>
-  <p class="note">Your deadlines stay in this browser. Messages go to Google Gemini, so do not paste private details.</p>
-</section>
-
-<section id="performance" hidden>
-  <h1>How well do the agents perform?</h1>
-  <p class="intro" id="perf-intro"></p>
-  <div class="row" id="perf-filter" role="group" aria-label="Message type"></div>
-  <div class="charts" id="charts"></div>
-  <div id="perf-more"></div>
-  <h2>Run the comparison yourself</h2>
-  <p>Choose a test message. The same model answers it four ways, now, with Gemini.</p>
-  <div class="row"><select id="cmp-pick" aria-label="Test message"></select><button class="solid" id="cmp-run">Compare four systems</button></div>
-  <p class="note" id="cmp-note" role="status"></p>
-  <div id="cmp-out"></div>
-</section>
-
-<section id="class" hidden>
-  <h1>What would it do for a whole class?</h1>
-  <p class="intro">An agent-based model. Every student is a simple agent who may see a message, may forget it, and may be reminded by a friend. The same class gets the same ten deadlines twice, without the app and with it.</p>
-  <div class="work">
-    <div class="panel" id="sim-controls">
       <label>Students <output id="o-n"></output><input type="range" id="s-n" min="20" max="100" step="10" value="60"></label>
       <label>Students who use the app <output id="o-use"></output><input type="range" id="s-use" min="0" max="100" step="10" value="70"></label>
       <label>Chance of seeing a message <output id="o-see"></output><input type="range" id="s-see" min="30" max="100" step="5" value="75"></label>
       <label>App catches the deadline <output id="o-app"></output><input type="range" id="s-app" min="0" max="100" step="5" value="90"></label>
-      <p class="note" id="app-source"></p>
       <button class="solid wide" id="sim-run">Run ten deadlines</button>
-      <p class="simulated">Simulated with assumed chances. This is a model, not data from real students.</p>
+      <p class="note">Simulation with assumed chances, not data from real students.</p>
     </div>
     <div class="stage" id="class-stage"></div>
   </div>
@@ -136,28 +84,27 @@
   <p id="sim-say" class="say" aria-live="polite"></p>
   <div class="charts" id="sim-charts"></div>
 </section>
-
-<section id="plan" hidden>
-  <h1>When to study</h1>
-  <p class="intro">The planner spreads the hours each task needs over your free time, earliest deadline first.</p>
-  <div class="row"><label class="inline">Free hours a day<input type="number" id="hours" min="1" max="12" value="2"></label><button class="quiet" id="read-plan">Read today's plan aloud</button></div>
-  <div id="plan-chart"></div>
-  <div id="days"></div>
-</section>
 </main>
 
-<aside id="ask" hidden aria-label="Ask the project">
-  <div class="ask-head"><h2>Ask the project</h2><button class="quiet" id="ask-close">Close</button></div>
-  <p class="note">The Explainer agent answers from the project notes, in English or Roman Urdu.</p>
+<button id="ask-open" class="solid">Ask the assistant</button>
+<aside id="ask" hidden aria-label="Assistant">
+  <div class="ask-head"><h2>Assistant</h2><button id="ask-close">Close</button></div>
   <div id="chat" aria-live="polite"></div>
   <div class="examples" id="chips"></div>
-  <form id="ask-form"><input id="ask-text" maxlength="300" placeholder="Ask a question" aria-label="Your question" autocomplete="off"><button type="button" class="quiet" id="ask-mic">Speak</button><button class="solid">Ask</button></form>
+  <form id="ask-form"><input id="ask-text" maxlength="300" placeholder="Ask in English or Roman Urdu" aria-label="Your question" autocomplete="off"><button type="button" id="ask-mic">Speak</button><button class="solid">Send</button></form>
 </aside>
 
-<div id="tour" hidden>
-  <div class="tour-main"><b id="tour-title"></b><p id="tour-text"></p></div>
-  <div class="tour-side"><span id="tour-time"></span><button class="quiet" id="tour-read">Read aloud</button><button class="quiet" id="tour-back">Back</button><button class="solid" id="tour-next">Next</button><button class="quiet" id="tour-end">End</button></div>
-</div>
+<dialog id="help">
+  <h2>Using DeadlineCatcher</h2>
+  <ol>
+    <li><b>Add a message.</b> Paste, type or speak it in the Inbox and press Find deadlines. If the date is not certain, you choose the day.</li>
+    <li><b>Follow your plan.</b> Set your free hours in Study plan and press Done after each session.</li>
+    <li><b>Finish.</b> A deadline is complete when all its hours are done. Red means two days or less.</li>
+  </ol>
+  <p lang="ur-Latn">Class ka message paste karein. App deadline save karegi aur batayegi ke kis din parhna hai.</p>
+  <p class="note">Deadlines stay in this browser. Messages and questions go to Google Gemini, so leave out private details.</p>
+  <div class="row"><button class="solid" id="demo">Try three messages</button><button id="sample"></button><button id="clear">Delete all my data</button><button id="help-close">Close</button></div>
+</dialog>
 <div id="tip" hidden></div>
 <script type="module" src="main.js"></script>
 </body>
