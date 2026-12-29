@@ -43,7 +43,7 @@ function describe(r) {
     out.push({ who: 'Calendar Resolver', to: 'Verifier', at: 'calendar', from: 'reader', calls: last ? r.calls : [], text: join(...(last ? r.calls.map(callText) : []), b.text || `Draft: ${b.action || 'none'}${b.date ? ' ' + b.date : ''}.`) });
     out.push({ who: 'Verifier', to: c.verdict === 'revise' && !last ? 'Reader, sent back' : 'Evidence gate', at: 'verifier', from: 'calendar', stop: c.verdict === 'revise' && !last, text: c.text || join(`Decision: ${c.action}${c.date ? ' ' + c.date : ''}.`, c.feedback && `Feedback: ${c.feedback}`) });
   }
-  out.push({ who: 'Evidence gate', to: 'Student', at: 'gate', from: 'verifier', stop: r.gated, text: r.gated ? `Stopped the save, because ${r.gate_reason}.` : r.out.action === 'save' ? 'Passed. The calendar tool returned exactly this date.' : 'Not needed, because no date was going to be saved.' });
+  out.push({ who: 'Evidence gate', to: 'you', at: 'gate', from: 'verifier', stop: r.gated, text: r.gated ? `Stopped the save, because ${r.gate_reason}.` : r.out.action === 'save' ? 'Passed. The calendar tool returned exactly this date.' : 'Not needed, because no date was going to be saved.' });
   return out;
 }
 const LABEL = { save: 'Saved', ask: 'Which day is it?', ignore: 'Nothing to save' };
@@ -237,4 +237,4 @@ $('demo').onclick = () => { $('help').close(); go('inbox'); fill(DEMO); runAgent
 $('sample').onclick = () => { store.hasSample() ? store.removeSample() : store.addSample(); $('help').close(); go('deadlines'); };
 let sure; $('clear').onclick = e => { if (!sure) { e.target.textContent = 'Press again to delete everything'; sure = setTimeout(() => { sure = 0; e.target.textContent = 'Delete all my data'; }, 4000); return; } clearTimeout(sure); sure = 0; e.target.textContent = 'Delete all my data'; store.clearAll(); $('help').close(); };
 
-drawTasks(); showPart('reader'); go('inbox'); connect();
+drawTasks(); showPart('reader'); go('inbox'); connect(); $('run').disabled = false;

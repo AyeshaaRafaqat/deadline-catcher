@@ -133,3 +133,4 @@ dialog{border:0;border-radius:16px;padding:1.5rem;max-width:min(560px,92vw);colo
 .side-foot{display:flex}.side-foot button{padding:.35rem .4rem;font-size:0;gap:0}#ask-open{bottom:4.6rem;right:.8rem}.cellday{min-height:58px;padding:.2rem}.cellday em{font-size:.62rem;padding:.05rem .15rem}}
 @media(max-width:560px){.talk li{grid-template-columns:1fr}.detail dl{grid-template-columns:1fr;gap:0}.detail dd{margin-bottom:.6rem}.stage .tag{font-size:.68rem}.stage{height:380px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.verdict .row:empty{display:none}
