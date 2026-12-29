@@ -32,12 +32,12 @@ addEventListener('message', e => {
   if (waiting && a.reply?.id === waiting.id) { const w = waiting; waiting = null; w.done(a.reply); }
 });
 export function request(job) {
-  const run = () => new Promise(done => {
+  const run = async () => { await facts; return new Promise(done => {
     const id = crypto.randomUUID?.() || String(Math.random());
     const timer = setTimeout(() => { waiting = null; done({ error: 'The server did not answer in time. Please try again.' }); }, 170000);
     waiting = { id, done: r => { clearTimeout(timer); done(r); } };
     send('streamlit:setComponentValue', { value: { id, ...job }, dataType: 'json' });
-  });
+  }); };
   return (queue = queue.then(run));
 }
 export function connect() {
