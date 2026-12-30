@@ -4,6 +4,7 @@ The interface is in frontend/. This file only connects it to the orchestrator.
 """
 import csv
 import os
+import sys
 from pathlib import Path
 
 import streamlit as st
@@ -15,9 +16,17 @@ from crewai import LLM   # imported after set_page_config, which Streamlit wants
 from google import genai
 from google.genai.types import HttpOptions
 
+HERE = Path(__file__).resolve().parent
+# Streamlit keeps imported files in memory after an update, so load our own files again when one of them has changed.
+OURS = sorted([*HERE.glob("*.py"), *(HERE / "experiment").glob("*.py")])
+STAMP = tuple((p.name, p.stat().st_mtime_ns) for p in OURS)
+if getattr(sys.modules.get("orchestrator"), "STAMP", None) != STAMP:
+    for name, module in list(sys.modules.items()):
+        if name != "__main__" and Path(getattr(module, "__file__", None) or "/none") in OURS:
+            del sys.modules[name]
 import orchestrator
+orchestrator.STAMP = STAMP
 
-HERE = Path(__file__).parent
 page = components.declare_component("deadlinecatcher", path=str(HERE / "frontend"))
 
 st.markdown("""<style>
