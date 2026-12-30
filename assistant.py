@@ -74,7 +74,7 @@ def list_text(student):
             when = f"due {due:%A %d %B %Y}, " + ("overdue" if gap < 0 else "today" if gap == 0 else "tomorrow" if gap == 1 else f"in {gap} days")
         lines.append(f"{t['name']}: {when}, {t['left']:g} study hours left.")
     if not student["tasks"]:
-        lines.append("There are no open deadlines.")
+        lines.append(student.get("none", "There are no open deadlines."))
     for day, items in student["plan"].items():
         lines.append(f"Study plan for {date.fromisoformat(day):%A %d %B}: " + ", ".join(f"{i['name']} {i['h']:g} h" for i in items) + ".")
     return "\n".join(lines)
@@ -83,10 +83,22 @@ def list_text(student):
 PERSONAL = re.compile(r"\b(my|mera|mere|meri|due|today|aaj|tomorrow|kal|week|hafte|hafta|next|study|deadlines?|overdue|parhna|parhun)\b", re.I)
 
 
+def narrow(question, student):
+    """Without the agent: keep only the part of the list that the question names, such as this week or quiz."""
+    q, now, tasks = question.lower(), date.fromisoformat(student["today"]), student["tasks"]
+    if re.search(r"\b(study|parhna|parhun|plan)\b", q):
+        return student
+    days = 0 if re.search(r"\b(today|aaj)\b", q) else 1 if re.search(r"\b(tomorrow|kal)\b", q) else 7 if re.search(r"\b(week|hafte|hafta)\b", q) else None
+    if days is not None:
+        tasks = [t for t in tasks if not t["due"] or (date.fromisoformat(t["due"]) - now).days in ([days] if days < 7 else range(7))]     # work without a date could be due then
+    named = [t for t in tasks if any(re.search(rf"\b{re.escape(w)}\b", q) for w in t["name"].lower().split())]
+    return {**student, "tasks": named or tasks, "plan": {}, "none": "Nothing on your list is due then."}
+
+
 def backup_answer(question, student=None):
     hits = search(question, 1)
     if student and PERSONAL.search(question) and not (hits and re.search(r"\b(agent|gate|research|architecture|app|system)", question, re.I)):
-        return {"answer": " ".join(list_text(student).split("\n")[:7]), "sources": ["Your deadlines"]}
+        return {"answer": " ".join(list_text(narrow(question, student)).split("\n")[:7]), "sources": ["Your deadlines"]}
     if not hits:
         return {"answer": "I do not have an answer to that. Ask me about your deadlines, your study plan, or how the app works.", "sources": []}
     return {"answer": hits[0]["body"].split("\n")[0], "sources": [hits[0]["title"]]}

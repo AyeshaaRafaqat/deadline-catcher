@@ -1,4 +1,4 @@
-// Speaking and listening. Listening: the browser records, Gemini writes it down. Speaking: the browser's own voices.
+// Speaking and listening. Listening: the browser records, Gemini writes it down, and the browser's own words are the backup. Speaking: the browser's own voices.
 import { request } from './lib.js';
 
 let on = true, turn = 0;
@@ -52,6 +52,12 @@ async function toWav(blob) {
   return btoa(s);
 }
 
+// The same language choice stands beside every Speak button.
+const picks = document.querySelectorAll('.mic-lang');
+let lang = 'en'; try { lang = localStorage.getItem('dc-voice') === 'ur' ? 'ur' : 'en'; } catch { /* storage is blocked */ }
+const setLang = v => { lang = v; picks.forEach(p => (p.value = v)); try { localStorage.setItem('dc-voice', v); } catch { /* keep working without storage */ } };
+picks.forEach(p => (p.onchange = () => setLang(p.value))); setLang(lang);
+
 /** Turns a button into a Speak and Stop button. `got` receives the words, `say` shows a status line. */
 export function microphone(button, got, say) {
   let rec = null, busy = false;
@@ -64,13 +70,14 @@ export function microphone(button, got, say) {
     catch (e) {
       return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone is blocked. Allow it from the icon beside the address bar, then try again.');
     }
-    // Chrome and Edge can show the words live. Gemini still writes the final text, because it knows Roman Urdu better.
-    let heard = '', live = null; const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+    // Chrome and Edge can show the words live. Gemini writes the final text, and these words are used when it cannot.
+    let heard = '', live = null, ended = null; const R = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (R && !/android|iphone|ipad/i.test(navigator.userAgent)) try {
-      live = new R(); live.lang = 'en-IN'; live.interimResults = live.continuous = true; live.onerror = () => {};
-      live.onresult = e => { heard = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (rec) say(heard); }; live.start();
+      live = new R(); live.lang = lang === 'ur' ? 'ur-PK' : 'en-IN'; live.interimResults = live.continuous = true; live.onerror = () => {};
+      live.onresult = e => { heard = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (rec) say(heard); }; ended = new Promise(done => (live.onend = done)); live.start();
     } catch { live = null; }
-    const parts = [], timer = setTimeout(() => rec?.stop(), 45000);
+    picks.forEach(p => (p.disabled = true));
+    const said = lang, parts = [], timer = setTimeout(() => rec?.stop(), 45000);
     rec = new MediaRecorder(stream);
     rec.ondataavailable = e => parts.push(e.data);
     rec.onstop = async () => {
@@ -78,10 +85,11 @@ export function microphone(button, got, say) {
       const type = rec.mimeType; rec = null; busy = true; button.disabled = true;
       button.classList.remove('live'); button.textContent = 'Speak'; say('Writing down what you said');
       try {
-        const r = await request({ type: 'speech', audio: await toWav(new Blob(parts, { type })) });
-        const text = r.text || heard; say(text ? '' : r.error); if (text) got(text);
+        const audio = await toWav(new Blob(parts, { type }));
+        if (live) await Promise.race([ended, new Promise(done => setTimeout(done, 1500))]);     // the last words can arrive late
+        const r = await request({ type: 'speech', audio, lang: said, heard }), text = r.text || heard; say(text ? '' : r.error); if (text) got(text);
       } catch { say('That recording could not be read. Please try again.'); }
-      busy = false; button.disabled = false;
+      busy = false; button.disabled = false; picks.forEach(p => (p.disabled = false));
     };
     rec.start(); button.classList.add('live'); button.textContent = 'Stop'; say('Listening. Press Stop when you finish.');
   };

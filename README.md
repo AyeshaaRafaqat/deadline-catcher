@@ -38,7 +38,7 @@ The architecture is hybrid: central routing, a sequential crew and one feedback 
 
 ## The app
 
-- **Inbox**: paste, type or speak class messages and watch the agents work in 3D. An uncertain message is kept until you choose the day, and "postponed to" moves the saved deadline.
+- **Inbox**: paste, type or speak class messages, in English or Urdu, and watch the agents work in 3D. An uncertain message is kept until you choose the day, and "postponed to" moves the saved deadline.
 - **Deadlines**: list and month view, search, manual entry, edit, done and undo, calendar export
 - **Study plan**: spreads study hours over your free time and warns when the work does not fit. It can be read aloud.
 - **Insights**: charts of your progress and of what the agents decided

@@ -24,7 +24,7 @@
       <div class="fields">
         <label title="Words like kal and Friday are counted from this day">Sent on<input type="date" id="sent"></label>
         <label>Study hours<input type="number" id="need" min="0.5" max="60" step="0.5" value="3"></label>
-        <button id="mic" type="button">Speak</button>
+        <div class="mic"><select class="mic-lang" aria-label="Voice language" title="The language you will speak"><option value="en">English</option><option value="ur">Urdu</option></select><button id="mic" type="button">Speak</button></div>
       </div>
       <button id="run" class="solid wide" disabled>Find deadlines</button>
       <p class="note" id="run-note" role="status"></p>
@@ -112,7 +112,7 @@
   <div class="ask-head"><h2>Assistant</h2><button id="ask-close">Close</button></div>
   <div id="chat" aria-live="polite"></div>
   <div class="examples" id="chips"></div>
-  <form id="ask-form"><input id="ask-text" maxlength="300" placeholder="Ask in English or Roman Urdu" aria-label="Your question" autocomplete="off"><button type="button" id="ask-mic">Speak</button><button class="solid">Send</button></form>
+  <form id="ask-form"><input id="ask-text" maxlength="300" placeholder="Ask in English or Roman Urdu" aria-label="Your question" autocomplete="off"><select class="mic-lang" aria-label="Voice language" title="The language you will speak"><option value="en">English</option><option value="ur">Urdu</option></select><button type="button" id="ask-mic">Speak</button><button class="solid">Send</button></form>
 </aside>
 
 <div id="tip" hidden></div>

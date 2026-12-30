@@ -58,7 +58,7 @@ I can suggest a change, such as adding or moving a deadline, but nothing changes
 
 ## How to use the app
 keywords: how to use, use the app, start, add a message, export, calendar file, help, features, what can you do
-Paste, type or speak a class message in the Inbox and press Find deadlines. A certain date is saved. If the date is not certain, you choose the day. The Study plan page spreads the work over your free hours, and Insights shows your progress.
+Paste, type or speak a class message in the Inbox and press Find deadlines. Choose English or Urdu beside the Speak button. Urdu speech is written in Roman Urdu. A certain date is saved. If the date is not certain, you choose the day. The Study plan page spreads the work over your free hours, and Insights shows your progress.
 You can also add a deadline by hand, see the month, search, change a date, mark work as done, and export everything to your calendar app. The Experiments page runs four systems on the same message and shows the measured results.
 
 ## Communication between agents

@@ -99,7 +99,8 @@ td,th{padding:.55rem .8rem .55rem 0;border-bottom:1px solid var(--line);vertical
 .q,.a{border-radius:12px;padding:.6rem .85rem;margin:.5rem 0;overflow-wrap:anywhere}
 .q{background:var(--deep);color:#fff;margin-left:2.5rem}.a{background:var(--paper);border:1px solid var(--line);margin-right:1.2rem}
 .a small{display:block;color:var(--soft);margin-top:.35rem}.a button{font-size:.82rem;padding:.2rem .6rem;margin-top:.4rem}
-#ask-form{display:flex;gap:.4rem}#ask-form input{flex:1;min-width:0}
+.mic{display:flex;gap:.4rem}
+#ask-form{display:flex;flex-wrap:wrap;gap:.4rem;padding-bottom:2.6rem}#ask-form input{flex:1 0 100%;min-width:0}#ask-form .solid{margin-left:auto}
 #chips{max-height:7.4rem;overflow-y:auto;margin:.3rem 0 .7rem}
 .live{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
 .busy::before{content:"";display:inline-block;width:.9em;height:.9em;margin-right:.5em;vertical-align:-.1em;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
