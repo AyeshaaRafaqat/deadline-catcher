@@ -112,7 +112,15 @@ def speech(job, client):
     try:
         if client is None:
             raise RuntimeError("Gemini is not available")
-        text = roman(clean(listen(job["audio"], language, client)))
+        try:
+            said = listen(job["audio"], language, client)
+        except Exception as e:
+            if "usable" not in engine.why_failed(e):       # a used-up quota, a refused key or a slow reply will not improve at once
+                raise
+            print("speech, second try after:", type(e).__name__, str(e)[:300])
+            time.sleep(1)
+            said = listen(job["audio"], language, client)
+        text = roman(clean(said))
         if text:
             return {"text": text, "by": "gemini"}
     except Exception as e:

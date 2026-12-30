@@ -1,6 +1,7 @@
 import sys, unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import assistant, backup, orchestrator
@@ -27,6 +28,12 @@ class Urdu(unittest.TestCase):
     def test_voice_uses_the_browser_words_without_gemini(self):
         self.assertEqual(orchestrator.handle({"type": "speech", "audio": "", "lang": "ur", "heard": "میرا اگلا کوئز کب ہے"}, None, {})["text"], "mera agla quiz kab hai")
         self.assertIn("type", orchestrator.handle({"type": "speech", "audio": "", "lang": "en"}, None, {})["error"])
+
+    def test_voice_tries_again_after_a_short_failure(self):
+        for error, tries in {"500 internal": 2, "429 quota": 1}.items():
+            with mock.patch.object(orchestrator, "listen", side_effect=[RuntimeError(error), "kal CN ka quiz hoga"]) as listen, mock.patch("time.sleep"):
+                got = orchestrator.handle({"type": "speech", "audio": "", "lang": "ur"}, None, {}, ("client", "model"))
+            self.assertEqual((listen.call_count, got.get("text")), (tries, "kal CN ka quiz hoga" if tries == 2 else None))
 
     def test_backup_answer_keeps_to_the_week(self):
         student = {"today": "2027-01-11", "plan": {}, "tasks": [{"name": "CN quiz", "due": "2027-01-12", "left": 3}, {"name": "AI project", "due": "2027-01-30", "left": 3}, {"name": "OS assignment", "due": "", "left": 3}]}
